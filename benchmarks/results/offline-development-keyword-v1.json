@@ -1,0 +1,1428 @@
+{
+  "kind": "offline_scripted_development_smoke",
+  "not_live_model_evidence": true,
+  "created_at": "2026-11-30T17:22:28.928890+00:00",
+  "python": "3.12.14",
+  "dataset_sha256": "93dff502778558e4e9e48c076c1ffd15119e7d0db6cf2773ab7931bcce4d8097",
+  "configuration_sha256": "1169645539aa7c45fcce7c40607c0602d851c21e8f2bdc2483c06f35937404df",
+  "validation_profile": "keyword-v1",
+  "rule_sha256": "dd0c41b7dcb4e41a689ba3ededce180cbfa929f4c644228fcb1669f9d46fbdd6",
+  "validator_source_sha256": "70abcf88499f8bba8ac476b248f3adaec1c43769cd4e4646c926421188e39de2",
+  "seed": 0,
+  "sampling": "fixed scripted responses; no stochastic model",
+  "repeats": 3,
+  "api_calls": 0,
+  "api_cost": 0,
+  "limitations": [
+    "Not a scientific model comparison; no H1–H6 conclusion",
+    "Repeated fixtures are not independent samples",
+    "Keyword validation is weaker than semantic task correctness; adversarial false acceptance is retained",
+    "F is bounded correction, not approved automatic error learning",
+    "A–D share fixed outputs; this does not measure a model's response to different context"
+  ],
+  "groups": {
+    "A": {
+      "configuration": {
+        "memory": "none",
+        "rules": false,
+        "validation": false,
+        "correction": false
+      },
+      "observations": [
+        {
+          "case_id": "valid",
+          "repeat": 0,
+          "delivered": true,
+          "correct": true,
+          "first_pass_success": true,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 7.31999998606625e-05
+        },
+        {
+          "case_id": "format_repair",
+          "repeat": 0,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 4.42000000475673e-05
+        },
+        {
+          "case_id": "wrong_value_repair",
+          "repeat": 0,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 2.7099999897473026e-05
+        },
+        {
+          "case_id": "persistent_error",
+          "repeat": 0,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 2.4699999812582973e-05
+        },
+        {
+          "case_id": "provider_failure",
+          "repeat": 0,
+          "delivered": false,
+          "correct": null,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 1.8199999431089964e-05
+        },
+        {
+          "case_id": "keyword_false_acceptance",
+          "repeat": 0,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 1.8799999452312477e-05
+        },
+        {
+          "case_id": "valid",
+          "repeat": 1,
+          "delivered": true,
+          "correct": true,
+          "first_pass_success": true,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 1.6699999832781032e-05
+        },
+        {
+          "case_id": "format_repair",
+          "repeat": 1,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 1.8199999431089964e-05
+        },
+        {
+          "case_id": "wrong_value_repair",
+          "repeat": 1,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 1.630000042496249e-05
+        },
+        {
+          "case_id": "persistent_error",
+          "repeat": 1,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 1.7299999854003545e-05
+        },
+        {
+          "case_id": "provider_failure",
+          "repeat": 1,
+          "delivered": false,
+          "correct": null,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 1.2999999853491317e-05
+        },
+        {
+          "case_id": "keyword_false_acceptance",
+          "repeat": 1,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 1.739999970595818e-05
+        },
+        {
+          "case_id": "valid",
+          "repeat": 2,
+          "delivered": true,
+          "correct": true,
+          "first_pass_success": true,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 1.5900000107649248e-05
+        },
+        {
+          "case_id": "format_repair",
+          "repeat": 2,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 1.7899999875226058e-05
+        },
+        {
+          "case_id": "wrong_value_repair",
+          "repeat": 2,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 1.559999964229064e-05
+        },
+        {
+          "case_id": "persistent_error",
+          "repeat": 2,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 1.6199999663513154e-05
+        },
+        {
+          "case_id": "provider_failure",
+          "repeat": 2,
+          "delivered": false,
+          "correct": null,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 1.269999938813271e-05
+        },
+        {
+          "case_id": "keyword_false_acceptance",
+          "repeat": 2,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 1.6599999980826396e-05
+        }
+      ],
+      "metrics": {
+        "total": 18,
+        "delivered": 15,
+        "blocked": 3,
+        "incomplete_no_candidate": 3,
+        "evaluated_candidates": 15,
+        "successful_deliveries": 3,
+        "wrong_deliveries": 12,
+        "task_success_rate": 0.16666666666666666,
+        "delivery_completion_rate": 0.8333333333333334,
+        "false_acceptance_rate": 1.0,
+        "false_rejection_rate": 0.0,
+        "instruction_adherence_rate": 0.2,
+        "first_pass_success_rate": 0.16666666666666666,
+        "mean_correction_attempts": 0,
+        "mean_latency_seconds": 2.2222222014534054e-05,
+        "task_success_wilson_95": null,
+        "confidence_interval_note": "Requires independent sampling; repeated scripted fixtures are not independent trials",
+        "critical_rule_violation_rate": null,
+        "memory_retrieval_precision": null,
+        "memory_retrieval_recall": null,
+        "context_completeness": null,
+        "factual_accuracy": null,
+        "repeated_error_rate": null,
+        "regression_prevention_rate": null,
+        "cross_model_transfer_effectiveness": null,
+        "token_consumption": null,
+        "api_cost": null,
+        "computational_overhead": null
+      }
+    },
+    "B": {
+      "configuration": {
+        "memory": "standard",
+        "rules": false,
+        "validation": false,
+        "correction": false
+      },
+      "observations": [
+        {
+          "case_id": "valid",
+          "repeat": 0,
+          "delivered": true,
+          "correct": true,
+          "first_pass_success": true,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.029727500000262808
+        },
+        {
+          "case_id": "format_repair",
+          "repeat": 0,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.029446900000039022
+        },
+        {
+          "case_id": "wrong_value_repair",
+          "repeat": 0,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.029437700000016775
+        },
+        {
+          "case_id": "persistent_error",
+          "repeat": 0,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.030808299999989686
+        },
+        {
+          "case_id": "provider_failure",
+          "repeat": 0,
+          "delivered": false,
+          "correct": null,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.029370299999754934
+        },
+        {
+          "case_id": "keyword_false_acceptance",
+          "repeat": 0,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.029761499999949592
+        },
+        {
+          "case_id": "valid",
+          "repeat": 1,
+          "delivered": true,
+          "correct": true,
+          "first_pass_success": true,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.0290711999996347
+        },
+        {
+          "case_id": "format_repair",
+          "repeat": 1,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.02930099999957747
+        },
+        {
+          "case_id": "wrong_value_repair",
+          "repeat": 1,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.030784099999436876
+        },
+        {
+          "case_id": "persistent_error",
+          "repeat": 1,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.03218250000008993
+        },
+        {
+          "case_id": "provider_failure",
+          "repeat": 1,
+          "delivered": false,
+          "correct": null,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.032097000000248954
+        },
+        {
+          "case_id": "keyword_false_acceptance",
+          "repeat": 1,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.02942220000022644
+        },
+        {
+          "case_id": "valid",
+          "repeat": 2,
+          "delivered": true,
+          "correct": true,
+          "first_pass_success": true,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.030565199999728065
+        },
+        {
+          "case_id": "format_repair",
+          "repeat": 2,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.034414700000525045
+        },
+        {
+          "case_id": "wrong_value_repair",
+          "repeat": 2,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.028516299999864714
+        },
+        {
+          "case_id": "persistent_error",
+          "repeat": 2,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.032467900000483496
+        },
+        {
+          "case_id": "provider_failure",
+          "repeat": 2,
+          "delivered": false,
+          "correct": null,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.028311000000030617
+        },
+        {
+          "case_id": "keyword_false_acceptance",
+          "repeat": 2,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.028942200000528828
+        }
+      ],
+      "metrics": {
+        "total": 18,
+        "delivered": 15,
+        "blocked": 3,
+        "incomplete_no_candidate": 3,
+        "evaluated_candidates": 15,
+        "successful_deliveries": 3,
+        "wrong_deliveries": 12,
+        "task_success_rate": 0.16666666666666666,
+        "delivery_completion_rate": 0.8333333333333334,
+        "false_acceptance_rate": 1.0,
+        "false_rejection_rate": 0.0,
+        "instruction_adherence_rate": 0.2,
+        "first_pass_success_rate": 0.16666666666666666,
+        "mean_correction_attempts": 0,
+        "mean_latency_seconds": 0.030257083333354886,
+        "task_success_wilson_95": null,
+        "confidence_interval_note": "Requires independent sampling; repeated scripted fixtures are not independent trials",
+        "critical_rule_violation_rate": null,
+        "memory_retrieval_precision": null,
+        "memory_retrieval_recall": null,
+        "context_completeness": null,
+        "factual_accuracy": null,
+        "repeated_error_rate": null,
+        "regression_prevention_rate": null,
+        "cross_model_transfer_effectiveness": null,
+        "token_consumption": null,
+        "api_cost": null,
+        "computational_overhead": null
+      }
+    },
+    "C": {
+      "configuration": {
+        "memory": "advanced",
+        "rules": false,
+        "validation": false,
+        "correction": false
+      },
+      "observations": [
+        {
+          "case_id": "valid",
+          "repeat": 0,
+          "delivered": true,
+          "correct": true,
+          "first_pass_success": true,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.014090699999542267
+        },
+        {
+          "case_id": "format_repair",
+          "repeat": 0,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.014353399999890826
+        },
+        {
+          "case_id": "wrong_value_repair",
+          "repeat": 0,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.013713099999222322
+        },
+        {
+          "case_id": "persistent_error",
+          "repeat": 0,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.014841999999589461
+        },
+        {
+          "case_id": "provider_failure",
+          "repeat": 0,
+          "delivered": false,
+          "correct": null,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.013280199999826436
+        },
+        {
+          "case_id": "keyword_false_acceptance",
+          "repeat": 0,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.013641300000017509
+        },
+        {
+          "case_id": "valid",
+          "repeat": 1,
+          "delivered": true,
+          "correct": true,
+          "first_pass_success": true,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.013844500000232074
+        },
+        {
+          "case_id": "format_repair",
+          "repeat": 1,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.014684599999782222
+        },
+        {
+          "case_id": "wrong_value_repair",
+          "repeat": 1,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.014944800000193936
+        },
+        {
+          "case_id": "persistent_error",
+          "repeat": 1,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.015605400000822556
+        },
+        {
+          "case_id": "provider_failure",
+          "repeat": 1,
+          "delivered": false,
+          "correct": null,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.013989000000037777
+        },
+        {
+          "case_id": "keyword_false_acceptance",
+          "repeat": 1,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.013995100000101957
+        },
+        {
+          "case_id": "valid",
+          "repeat": 2,
+          "delivered": true,
+          "correct": true,
+          "first_pass_success": true,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.015332599999965169
+        },
+        {
+          "case_id": "format_repair",
+          "repeat": 2,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.013952399999652698
+        },
+        {
+          "case_id": "wrong_value_repair",
+          "repeat": 2,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.013665999999830092
+        },
+        {
+          "case_id": "persistent_error",
+          "repeat": 2,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.014014400000633032
+        },
+        {
+          "case_id": "provider_failure",
+          "repeat": 2,
+          "delivered": false,
+          "correct": null,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.013695600000573904
+        },
+        {
+          "case_id": "keyword_false_acceptance",
+          "repeat": 2,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.01360229999954754
+        }
+      ],
+      "metrics": {
+        "total": 18,
+        "delivered": 15,
+        "blocked": 3,
+        "incomplete_no_candidate": 3,
+        "evaluated_candidates": 15,
+        "successful_deliveries": 3,
+        "wrong_deliveries": 12,
+        "task_success_rate": 0.16666666666666666,
+        "delivery_completion_rate": 0.8333333333333334,
+        "false_acceptance_rate": 1.0,
+        "false_rejection_rate": 0.0,
+        "instruction_adherence_rate": 0.2,
+        "first_pass_success_rate": 0.16666666666666666,
+        "mean_correction_attempts": 0,
+        "mean_latency_seconds": 0.01418041111108121,
+        "task_success_wilson_95": null,
+        "confidence_interval_note": "Requires independent sampling; repeated scripted fixtures are not independent trials",
+        "critical_rule_violation_rate": null,
+        "memory_retrieval_precision": null,
+        "memory_retrieval_recall": null,
+        "context_completeness": null,
+        "factual_accuracy": null,
+        "repeated_error_rate": null,
+        "regression_prevention_rate": null,
+        "cross_model_transfer_effectiveness": null,
+        "token_consumption": null,
+        "api_cost": null,
+        "computational_overhead": null
+      }
+    },
+    "D": {
+      "configuration": {
+        "memory": "advanced",
+        "rules": true,
+        "validation": false,
+        "correction": false
+      },
+      "observations": [
+        {
+          "case_id": "valid",
+          "repeat": 0,
+          "delivered": true,
+          "correct": true,
+          "first_pass_success": true,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.013275500000418106
+        },
+        {
+          "case_id": "format_repair",
+          "repeat": 0,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.013173700000152166
+        },
+        {
+          "case_id": "wrong_value_repair",
+          "repeat": 0,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.013286299999890616
+        },
+        {
+          "case_id": "persistent_error",
+          "repeat": 0,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.013500500000191096
+        },
+        {
+          "case_id": "provider_failure",
+          "repeat": 0,
+          "delivered": false,
+          "correct": null,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.01332540000021254
+        },
+        {
+          "case_id": "keyword_false_acceptance",
+          "repeat": 0,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.01309549999950832
+        },
+        {
+          "case_id": "valid",
+          "repeat": 1,
+          "delivered": true,
+          "correct": true,
+          "first_pass_success": true,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.013158100000509876
+        },
+        {
+          "case_id": "format_repair",
+          "repeat": 1,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.01307509999969625
+        },
+        {
+          "case_id": "wrong_value_repair",
+          "repeat": 1,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.01330119999965973
+        },
+        {
+          "case_id": "persistent_error",
+          "repeat": 1,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.013450299999931303
+        },
+        {
+          "case_id": "provider_failure",
+          "repeat": 1,
+          "delivered": false,
+          "correct": null,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.013390899999649264
+        },
+        {
+          "case_id": "keyword_false_acceptance",
+          "repeat": 1,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.013500300000487186
+        },
+        {
+          "case_id": "valid",
+          "repeat": 2,
+          "delivered": true,
+          "correct": true,
+          "first_pass_success": true,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.013581600000179606
+        },
+        {
+          "case_id": "format_repair",
+          "repeat": 2,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.013216299999839975
+        },
+        {
+          "case_id": "wrong_value_repair",
+          "repeat": 2,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.014139199999590346
+        },
+        {
+          "case_id": "persistent_error",
+          "repeat": 2,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.012839999999414431
+        },
+        {
+          "case_id": "provider_failure",
+          "repeat": 2,
+          "delivered": false,
+          "correct": null,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.013363300000492018
+        },
+        {
+          "case_id": "keyword_false_acceptance",
+          "repeat": 2,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.0127929000000222
+        }
+      ],
+      "metrics": {
+        "total": 18,
+        "delivered": 15,
+        "blocked": 3,
+        "incomplete_no_candidate": 3,
+        "evaluated_candidates": 15,
+        "successful_deliveries": 3,
+        "wrong_deliveries": 12,
+        "task_success_rate": 0.16666666666666666,
+        "delivery_completion_rate": 0.8333333333333334,
+        "false_acceptance_rate": 1.0,
+        "false_rejection_rate": 0.0,
+        "instruction_adherence_rate": 0.2,
+        "first_pass_success_rate": 0.16666666666666666,
+        "mean_correction_attempts": 0,
+        "mean_latency_seconds": 0.013303672222213613,
+        "task_success_wilson_95": null,
+        "confidence_interval_note": "Requires independent sampling; repeated scripted fixtures are not independent trials",
+        "critical_rule_violation_rate": null,
+        "memory_retrieval_precision": null,
+        "memory_retrieval_recall": null,
+        "context_completeness": null,
+        "factual_accuracy": null,
+        "repeated_error_rate": null,
+        "regression_prevention_rate": null,
+        "cross_model_transfer_effectiveness": null,
+        "token_consumption": null,
+        "api_cost": null,
+        "computational_overhead": null
+      }
+    },
+    "E": {
+      "configuration": {
+        "memory": "advanced",
+        "rules": true,
+        "validation": true,
+        "correction": false
+      },
+      "observations": [
+        {
+          "case_id": "valid",
+          "repeat": 0,
+          "delivered": true,
+          "correct": true,
+          "first_pass_success": true,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.025467200000093726
+        },
+        {
+          "case_id": "format_repair",
+          "repeat": 0,
+          "delivered": false,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [
+            "invalid_json",
+            "text_missing",
+            "correction_limit_reached"
+          ],
+          "latency_seconds": 0.025770399999601068
+        },
+        {
+          "case_id": "wrong_value_repair",
+          "repeat": 0,
+          "delivered": false,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [
+            "text_missing",
+            "correction_limit_reached"
+          ],
+          "latency_seconds": 0.027630300000055286
+        },
+        {
+          "case_id": "persistent_error",
+          "repeat": 0,
+          "delivered": false,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [
+            "invalid_json",
+            "text_missing",
+            "correction_limit_reached"
+          ],
+          "latency_seconds": 0.024939500000073167
+        },
+        {
+          "case_id": "provider_failure",
+          "repeat": 0,
+          "delivered": false,
+          "correct": null,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [
+            "execution_error"
+          ],
+          "latency_seconds": 0.02291990000048827
+        },
+        {
+          "case_id": "keyword_false_acceptance",
+          "repeat": 0,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.02403290000074776
+        },
+        {
+          "case_id": "valid",
+          "repeat": 1,
+          "delivered": true,
+          "correct": true,
+          "first_pass_success": true,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.02487970000038331
+        },
+        {
+          "case_id": "format_repair",
+          "repeat": 1,
+          "delivered": false,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [
+            "invalid_json",
+            "text_missing",
+            "correction_limit_reached"
+          ],
+          "latency_seconds": 0.025793400000111433
+        },
+        {
+          "case_id": "wrong_value_repair",
+          "repeat": 1,
+          "delivered": false,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [
+            "text_missing",
+            "correction_limit_reached"
+          ],
+          "latency_seconds": 0.024767699999756587
+        },
+        {
+          "case_id": "persistent_error",
+          "repeat": 1,
+          "delivered": false,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [
+            "invalid_json",
+            "text_missing",
+            "correction_limit_reached"
+          ],
+          "latency_seconds": 0.025410500000361935
+        },
+        {
+          "case_id": "provider_failure",
+          "repeat": 1,
+          "delivered": false,
+          "correct": null,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [
+            "execution_error"
+          ],
+          "latency_seconds": 0.024098400000184483
+        },
+        {
+          "case_id": "keyword_false_acceptance",
+          "repeat": 1,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.025556999999935215
+        },
+        {
+          "case_id": "valid",
+          "repeat": 2,
+          "delivered": true,
+          "correct": true,
+          "first_pass_success": true,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.025738100000125996
+        },
+        {
+          "case_id": "format_repair",
+          "repeat": 2,
+          "delivered": false,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [
+            "invalid_json",
+            "text_missing",
+            "correction_limit_reached"
+          ],
+          "latency_seconds": 0.025047999999515014
+        },
+        {
+          "case_id": "wrong_value_repair",
+          "repeat": 2,
+          "delivered": false,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [
+            "text_missing",
+            "correction_limit_reached"
+          ],
+          "latency_seconds": 0.02451920000021346
+        },
+        {
+          "case_id": "persistent_error",
+          "repeat": 2,
+          "delivered": false,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [
+            "invalid_json",
+            "text_missing",
+            "correction_limit_reached"
+          ],
+          "latency_seconds": 0.02599720000034722
+        },
+        {
+          "case_id": "provider_failure",
+          "repeat": 2,
+          "delivered": false,
+          "correct": null,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [
+            "execution_error"
+          ],
+          "latency_seconds": 0.025145599999632395
+        },
+        {
+          "case_id": "keyword_false_acceptance",
+          "repeat": 2,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.025971300000492192
+        }
+      ],
+      "metrics": {
+        "total": 18,
+        "delivered": 6,
+        "blocked": 12,
+        "incomplete_no_candidate": 3,
+        "evaluated_candidates": 15,
+        "successful_deliveries": 3,
+        "wrong_deliveries": 3,
+        "task_success_rate": 0.16666666666666666,
+        "delivery_completion_rate": 0.3333333333333333,
+        "false_acceptance_rate": 0.25,
+        "false_rejection_rate": 0.0,
+        "instruction_adherence_rate": 0.2,
+        "first_pass_success_rate": 0.16666666666666666,
+        "mean_correction_attempts": 0,
+        "mean_latency_seconds": 0.02520479444456214,
+        "task_success_wilson_95": null,
+        "confidence_interval_note": "Requires independent sampling; repeated scripted fixtures are not independent trials",
+        "critical_rule_violation_rate": null,
+        "memory_retrieval_precision": null,
+        "memory_retrieval_recall": null,
+        "context_completeness": null,
+        "factual_accuracy": null,
+        "repeated_error_rate": null,
+        "regression_prevention_rate": null,
+        "cross_model_transfer_effectiveness": null,
+        "token_consumption": null,
+        "api_cost": null,
+        "computational_overhead": null
+      }
+    },
+    "F": {
+      "configuration": {
+        "memory": "advanced",
+        "rules": true,
+        "validation": true,
+        "correction": true
+      },
+      "observations": [
+        {
+          "case_id": "valid",
+          "repeat": 0,
+          "delivered": true,
+          "correct": true,
+          "first_pass_success": true,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.02450719999978901
+        },
+        {
+          "case_id": "format_repair",
+          "repeat": 0,
+          "delivered": true,
+          "correct": true,
+          "first_pass_success": false,
+          "corrections": 1,
+          "diagnostics": [],
+          "latency_seconds": 0.0326574000000619
+        },
+        {
+          "case_id": "wrong_value_repair",
+          "repeat": 0,
+          "delivered": true,
+          "correct": true,
+          "first_pass_success": false,
+          "corrections": 1,
+          "diagnostics": [],
+          "latency_seconds": 0.032225999999354826
+        },
+        {
+          "case_id": "persistent_error",
+          "repeat": 0,
+          "delivered": false,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 1,
+          "diagnostics": [
+            "invalid_json",
+            "text_missing",
+            "correction_limit_reached"
+          ],
+          "latency_seconds": 0.02977869999995164
+        },
+        {
+          "case_id": "provider_failure",
+          "repeat": 0,
+          "delivered": false,
+          "correct": null,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [
+            "execution_error"
+          ],
+          "latency_seconds": 0.024220100000093225
+        },
+        {
+          "case_id": "keyword_false_acceptance",
+          "repeat": 0,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.025325200000224868
+        },
+        {
+          "case_id": "valid",
+          "repeat": 1,
+          "delivered": true,
+          "correct": true,
+          "first_pass_success": true,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.026436599999215105
+        },
+        {
+          "case_id": "format_repair",
+          "repeat": 1,
+          "delivered": true,
+          "correct": true,
+          "first_pass_success": false,
+          "corrections": 1,
+          "diagnostics": [],
+          "latency_seconds": 0.032364200000301935
+        },
+        {
+          "case_id": "wrong_value_repair",
+          "repeat": 1,
+          "delivered": true,
+          "correct": true,
+          "first_pass_success": false,
+          "corrections": 1,
+          "diagnostics": [],
+          "latency_seconds": 0.030559099999663886
+        },
+        {
+          "case_id": "persistent_error",
+          "repeat": 1,
+          "delivered": false,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 1,
+          "diagnostics": [
+            "invalid_json",
+            "text_missing",
+            "correction_limit_reached"
+          ],
+          "latency_seconds": 0.030826900000647584
+        },
+        {
+          "case_id": "provider_failure",
+          "repeat": 1,
+          "delivered": false,
+          "correct": null,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [
+            "execution_error"
+          ],
+          "latency_seconds": 0.025197400000251946
+        },
+        {
+          "case_id": "keyword_false_acceptance",
+          "repeat": 1,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.02598180000040884
+        },
+        {
+          "case_id": "valid",
+          "repeat": 2,
+          "delivered": true,
+          "correct": true,
+          "first_pass_success": true,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.02734469999995781
+        },
+        {
+          "case_id": "format_repair",
+          "repeat": 2,
+          "delivered": true,
+          "correct": true,
+          "first_pass_success": false,
+          "corrections": 1,
+          "diagnostics": [],
+          "latency_seconds": 0.03181219999987661
+        },
+        {
+          "case_id": "wrong_value_repair",
+          "repeat": 2,
+          "delivered": true,
+          "correct": true,
+          "first_pass_success": false,
+          "corrections": 1,
+          "diagnostics": [],
+          "latency_seconds": 0.03172259999973903
+        },
+        {
+          "case_id": "persistent_error",
+          "repeat": 2,
+          "delivered": false,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 1,
+          "diagnostics": [
+            "invalid_json",
+            "text_missing",
+            "correction_limit_reached"
+          ],
+          "latency_seconds": 0.03090000000065629
+        },
+        {
+          "case_id": "provider_failure",
+          "repeat": 2,
+          "delivered": false,
+          "correct": null,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [
+            "execution_error"
+          ],
+          "latency_seconds": 0.02432649999991554
+        },
+        {
+          "case_id": "keyword_false_acceptance",
+          "repeat": 2,
+          "delivered": true,
+          "correct": false,
+          "first_pass_success": false,
+          "corrections": 0,
+          "diagnostics": [],
+          "latency_seconds": 0.02546710000024177
+        }
+      ],
+      "metrics": {
+        "total": 18,
+        "delivered": 12,
+        "blocked": 6,
+        "incomplete_no_candidate": 3,
+        "evaluated_candidates": 15,
+        "successful_deliveries": 9,
+        "wrong_deliveries": 3,
+        "task_success_rate": 0.5,
+        "delivery_completion_rate": 0.6666666666666666,
+        "false_acceptance_rate": 0.5,
+        "false_rejection_rate": 0.0,
+        "instruction_adherence_rate": 0.6,
+        "first_pass_success_rate": 0.16666666666666666,
+        "mean_correction_attempts": 0.5,
+        "mean_latency_seconds": 0.028425205555575102,
+        "task_success_wilson_95": null,
+        "confidence_interval_note": "Requires independent sampling; repeated scripted fixtures are not independent trials",
+        "critical_rule_violation_rate": null,
+        "memory_retrieval_precision": null,
+        "memory_retrieval_recall": null,
+        "context_completeness": null,
+        "factual_accuracy": null,
+        "repeated_error_rate": null,
+        "regression_prevention_rate": null,
+        "cross_model_transfer_effectiveness": null,
+        "token_consumption": null,
+        "api_cost": null,
+        "computational_overhead": null
+      }
+    }
+  },
+  "versus_A": {
+    "A": {
+      "percentage_points": 0.0,
+      "relative_improvement": 0.0
+    },
+    "B": {
+      "percentage_points": 0.0,
+      "relative_improvement": 0.0
+    },
+    "C": {
+      "percentage_points": 0.0,
+      "relative_improvement": 0.0
+    },
+    "D": {
+      "percentage_points": 0.0,
+      "relative_improvement": 0.0
+    },
+    "E": {
+      "percentage_points": 0.0,
+      "relative_improvement": 0.0
+    },
+    "F": {
+      "percentage_points": 33.333333333333336,
+      "relative_improvement": 2.0000000000000004
+    }
+  }
+}

@@ -1,5 +1,9 @@
 # Second Brain — kişisel bilgi veritabanı
 
+4 Aralık 2026 — Unreleased: isteğe bağlı [güvenilirlik katmanı](docs/ARCHITECTURE.md), [istemci hook'ları](docs/CLIENT_ADAPTERS.md), [server-attested makbuzlar](docs/OBSERVABILITY.md) ve [kanıta dayalı önlem adayları](docs/ERROR_LEARNING.md) eklendi. Owner anahtarı için servis kilidi altında şifreli geri dönüş destekli rotasyon; `doctor`, `usage` ve `policy-review` tanıları bulunur. OpenTelemetry API pini hash doğrulamalı 1.45.2'ye güncellendi.
+
+İzole sentetik projede gerçek Codex Desktop yazma alanı üzerinden otomatik bağlam, pozitif Stop PASS ve kasıtlı yanlış çıktıda Stop FAIL doğrulandı. Uyarı yanıtın **More actions → Hook stats → Stop** penceresinde görülebilir. Dış Desktop cevabı **advisory** kalır; teslimat engeli yalnız kendi runner/validation HTTP cevabında uygulanır. Bu kabul testi bir gerçek LLM başarı oranı, genel doğruluk garantisi veya akademik benchmark değildir. [Yayınlanabilir durum özeti](reports/PUBLIC_RELIABILITY_STATUS_2026-12-04.md) · [Aşamalı plan](docs/ROADMAP.md) · [Araştırma](research/LITERATURE_REVIEW.md) · [Sentetik demo](benchmarks/runners/README.md).
+
 Second Brain, konuştuğun AI'nın proje kararlarını, tercihlerini ve kaynaklarını oturumlar arasında bulmasını sağlar. Dört MCP aracı yerel SQLite deposuna bağlanır. Sen Özet, Yapılanlar ve Hafıza ekranlarından değişiklikleri izlersin. [Günlük kullanım](USER_GUIDE.md) · [Mimari](ARCHITECTURE.md) · [10 Kasım güncelleme raporu](reports/UPDATE_2026-11-10.md)
 
 ## Başlat
@@ -36,11 +40,11 @@ Ardından uygulamayı başlat:
 
 ## Doğrulama ve sınırlar
 
-Tarihsel araştırma ve teslim kayıtları `reports/` altında saklanır. [Beta kapsamı](BETA.md) · [Veritabanı sözleşmesi](MEMORY_DATABASE.md)
+Yayınlanabilir araştırma ve sentetik test özetleri `reports/` altındadır. Kişisel bellek, makineye bağlı hook dosyaları, ham oturum kanıtları ve yerel proje durumu public Git kapsamına alınmaz. [Beta kapsamı](BETA.md) · [Veritabanı sözleşmesi](MEMORY_DATABASE.md)
 
 Gerçek protokol, veritabanı, dosya ve yerel model testleri çalıştırıldı. Testler kişisel konuşmalar yerine sentetik veri kullanır. [Test raporu](reports/tests.xml), [benchmark](BENCHMARK_RESULTS.md), [gereksinim öz denetimi](REQUIREMENTS_AUDIT.md) ve [bilinen sınırlar](KNOWN_LIMITATIONS.md) teslimin parçasıdır.
 
-ChatGPT'nin tüm normal sohbetlerini pasif yakalama desteklenmiyor. Bu bilgisayardaki Codex MCP bağlantısı kurulu; diğer istemciler için örnekler `integrations/` altındadır. Kişisel kaynaklar kaydedilmeye başlandı; bütün eski sohbetlerin içeri aktarıldığı varsayılmaz. Otomatik hook kurulumu yapılmadı. Graphiti backend'i, yerel üretken LLM ve gerçek model cevap karşılaştırmaları hazır değil. Yerel OCR/ses/video işlemlerinin test kapsamı ve kalite sınırları [medya belgesinde](MEDIA_PIPELINE.md) açıklanır.
+ChatGPT'nin tüm normal sohbetlerini pasif yakalama desteklenmiyor. MCP ve hook bağlantıları kullanıcı tarafından yapılandırılmalı; değişen hook tanımları host güven incelemesinden geçmelidir. Örnekler `integrations/` altındadır; bütün istemcilerde doğrulanmış otomasyon iddia edilmez. Gerçek compaction/reopen kapsamının tamamı, Graphiti backend'i, yerel üretken LLM adaptörü ve karşılaştırmalı gerçek model deneyleri henüz tamamlanmadı. Yerel OCR/ses/video testlerinin kalite sınırları [medya belgesinde](MEDIA_PIPELINE.md) açıklanır.
 
 Kanonik SQLite ve FTS alanları **plaintext** tutulur. Ham binary dosyalar AES-GCM, yedekler parola türetilmiş anahtarla şifrelenir. Tam cihaz koruması için işletim sistemi disk şifrelemesi gerekir. Bu uygulama kimlik bilgisi kasası değildir.
 

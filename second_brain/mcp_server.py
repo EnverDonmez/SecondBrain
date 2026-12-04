@@ -37,8 +37,28 @@ def request_action(name, arguments):
         ) as client:
             response = client.post("/api/action/" + name, json=arguments)
         if response.status_code in {401, 403}:
+            try:
+                denial = response.json()
+            except ValueError:
+                denial = None
+            reason = denial.get("error") if isinstance(denial, dict) else None
+            messages = {
+                "Scope access denied": (
+                    "Scope access denied. Scope names are case-sensitive; use the exact scope allowed "
+                    "for this client in Privacy & Security."
+                ),
+                "Authentication required": (
+                    "Client authentication failed. Check the restricted token file and token revocation "
+                    "in Privacy & Security."
+                ),
+                "Sensitivity clearance exceeded": (
+                    "Sensitivity clearance exceeded. This client's clearance does not allow this record."
+                ),
+            }
             raise ToolError(
-                "Client access denied. Check token revocation, allowed scopes and permissions in Privacy & Security."
+                messages.get(reason)
+                if isinstance(reason, str) and reason in messages
+                else "Client access denied. Check token revocation, allowed scopes and permissions in Privacy & Security."
             )
         try:
             result = response.json()

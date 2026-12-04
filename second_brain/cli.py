@@ -18,7 +18,14 @@ def main():
     doctor = sub.add_parser("doctor", help="Read-only database and connection checks")
     doctor.add_argument("--port", type=int, default=8765)
     sub.add_parser("mcp")
-    sub.add_parser("rotate-owner-key", help="Replace the local owner key while the service is stopped")
+    usage = sub.add_parser("usage", help="Read server-observed memory and lifecycle receipts")
+    usage.add_argument("--scope")
+    review = sub.add_parser("policy-review", help="Read scoped POLICY candidates and their evidence")
+    review.add_argument("--scope")
+    rotation = sub.add_parser(
+        "rotate-owner-key", help="Replace the local owner key while the service is stopped"
+    )
+    rotation.add_argument("--rollback-id", help="Offline emergency recovery; restores the previous key")
     sub.add_parser("model-install")
     sub.add_parser("speech-model-install")
     app_server = sub.add_parser("codex-capture")
@@ -75,18 +82,9 @@ def main():
         except RuntimeError as exc:
             parser.error(str(exc))
     elif args.command == "rotate-owner-key":
-        from secrets import token_urlsafe
+        from .maintenance import rotate_owner
 
-        from .service import service_lock
-        from .vault import write_private
-
-        root = Path(args.data).resolve()
-        with service_lock(root):
-            key_path = root / "owner.token"
-            if not key_path.is_file():
-                parser.error("Owner key is unavailable in this data directory")
-            write_private(key_path, token_urlsafe(48).encode("ascii"))
-        print("Owner key rotated. Restart the service and sign in again.")
+        print(json.dumps(rotate_owner(args.data, args.rollback_id)))
     elif args.command == "start":
         from .service import ensure_service
 
@@ -101,8 +99,10 @@ def main():
         print(json.dumps(report, ensure_ascii=False, indent=2))
         raise SystemExit(0 if report["ready"] else 1)
     elif args.command == "mcp":
+        from .runtime import record_mcp_startup
         from .mcp_server import main as mcp_main
 
+        record_mcp_startup(args.data)
         mcp_main()
     elif args.command == "codex-capture":
         from .app_server import capture_thread
@@ -157,6 +157,10 @@ def main():
                     print("{}")
                     return
         token = client_token()
+        if not token and args.command in {"usage", "policy-review"}:
+            managed = Path(args.data) / "connections/codex/client.token"
+            if managed.is_file() and managed.stat().st_size <= 4096:
+                token = managed.read_text("utf-8").strip()
         if not token:
             if args.command == "hook" and args.context_only:
                 print("{}")
@@ -169,7 +173,24 @@ def main():
             trust_env=False,
             timeout=30,
         ) as client:
-            if args.command == "clip":
+            if args.command in {"usage", "policy-review"}:
+                endpoint = "/api/receipts" if args.command == "usage" else "/api/policies/review"
+                response = client.get(endpoint, params={"scope": args.scope} if args.scope else {})
+                if response.status_code == 404:
+                    print(
+                        json.dumps(
+                            {
+                                "service_reachable": True,
+                                "receipts_available": False,
+                                "status": "UNVERIFIED",
+                                "reason": "Running service needs the new receipt API; reload pending",
+                            }
+                        )
+                    )
+                    return
+                response.raise_for_status()
+                print(json.dumps(response.json(), ensure_ascii=False, indent=2))
+            elif args.command == "clip":
                 clip_request(client, args)
             elif args.command == "hook":
                 assert payload is not None
@@ -186,7 +207,9 @@ def main():
                 if event_name in {"SessionStart", "sessionStart"}:
                     try:
                         response = client.post(
-                            "/api/action/brain.prepare_context",
+                            "/api/context/preview"
+                            if args.context_only
+                            else "/api/action/brain.prepare_context",
                             json={"query": "Nerede kalmıştık?", "scope": args.scope, "budget": 2000},
                             timeout=2,
                         )

@@ -37,6 +37,9 @@ from .service import instance_id
 
 
 def create_app(root=None, run_worker=True):
+    from .runtime import runtime_snapshot
+
+    runtime_at_startup = runtime_snapshot()
     brain = Brain(root or os.environ.get("SB_DATA_DIR", "data"))
     token_path = brain.db.root / "owner.token"
     if not token_path.exists():
@@ -164,6 +167,118 @@ def create_app(root=None, run_worker=True):
             "instance_id": instance_id(brain.db.root),
             "pid": os.getpid(),
         }
+
+    @app.get("/api/runtime")
+    def runtime_info(principal=Depends(authenticate)):
+        require(principal, "read")
+        return {
+            "startup": runtime_at_startup,
+            "installed_now": runtime_snapshot(),
+            "loaded_version_is_startup_evidence": True,
+        }
+
+    @app.get("/api/receipts")
+    def receipt_status(scope: str | None = None, principal=Depends(authenticate)):
+        from .receipts import Receipts
+
+        return Receipts(brain).status(principal, scope)
+
+    @app.get("/api/policies/review")
+    def policy_review(scope: str | None = None, principal=Depends(authenticate)):
+        from .policy_review import inventory
+
+        return inventory(brain, principal, scope, details=True)
+
+    @app.post("/api/client/lifecycle")
+    def client_lifecycle(body: dict, principal=Depends(authenticate)):
+        from .client_adapters import Lifecycle, lifecycle
+
+        return lifecycle(brain, Lifecycle(**body), principal)
+
+    @app.post("/api/context/preview")
+    def preview_context(body: dict, principal=Depends(authenticate)):
+        # Existing --context-only callers explicitly request no captured events.
+        # Authentication access metadata remains separate from task receipts.
+        return brain._prepare_task_context(body, principal)
+
+    @app.get("/api/reliability/status")
+    def reliability_status(principal=Depends(authenticate)):
+        from .client_adapters import MANIFESTS
+        from .reliability.validation import Validators
+
+        require(principal, "read")
+        return {
+            "engine_available": True,
+            "validators": sorted(Validators().registry),
+            "client_adapters": MANIFESTS,
+            "controlled_response_mode": "enforced",
+            "external_codex_delivery_mode": "advisory",
+            "arbitrary_code_sandbox": False,
+        }
+
+    @app.post("/api/reliability/validate")
+    def validate_submission(body: dict, principal=Depends(authenticate)):
+        from .reliability import Task
+        from .reliability.models import ScriptedAdapter
+        from .receipts import Receipts
+
+        if (
+            set(body) - {"task", "output"}
+            or not isinstance(body.get("output"), str)
+            or len(body["output"]) > 50000
+        ):
+            raise ValueError("Supply task and bounded text output")
+        task = Task(**body["task"]).model_copy(update={"max_corrections": 0})
+        result = brain.reliability.run(
+            task,
+            principal,
+            ScriptedAdapter([body["output"]], name="client-submitted", version="unverified-client-output"),
+        )
+        receipt = Receipts(brain).record(
+            principal,
+            scope=task.scope,
+            session="controlled-validation",
+            task=task.id,
+            client="http",
+            trigger="validation",
+            event_id=result.run_id,
+            sensitivity=brain.events.get(result.event_id, principal)["sensitivity"],
+            observation={
+                "entrypoint": "controlled_validation",
+                "run_event_id": result.event_id,
+                "validator_ran": bool(result.checks),
+                "validation_result": result.status,
+                "delivery_blocked": not result.delivered,
+                "delivered": result.delivered,
+                "integration_level": "L4-controlled-response",
+                "external_client_delivery_enforced": False,
+            },
+        )
+        with brain.db.transaction() as con:
+            con.execute("UPDATE events SET parent_id=? WHERE id=?", (receipt["receipt_id"], result.event_id))
+        return {"result": result.model_dump(), "receipt": receipt}
+
+    @app.post("/api/preventions")
+    def propose_prevention(body: dict, principal=Depends(authenticate)):
+        from .reliability.prevention import Preventions, Proposal
+
+        return Preventions(brain).create(Proposal(**body), principal)
+
+    @app.get("/api/preventions/{identity}")
+    def prevention_state(identity: str, principal=Depends(authenticate)):
+        from .reliability.prevention import Preventions
+
+        controller = Preventions(brain)
+        _, proposal = controller.get(identity, principal)
+        return {**controller.state(identity, principal), "proposal_for_review": proposal.model_dump()}
+
+    @app.post("/api/preventions/{identity}/{action}")
+    def prevention_transition(identity: str, action: str, body: dict, principal=Depends(authenticate)):
+        from .reliability.prevention import Preventions
+
+        if set(body) != {"expected_revision"} or type(body["expected_revision"]) is not int:
+            raise ValueError("Supply only an explicit expected_revision integer")
+        return Preventions(brain).advance(identity, action, body["expected_revision"], principal)
 
     @app.post("/api/login")
     def login(body: LoginInput, request: Request):

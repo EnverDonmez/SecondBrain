@@ -1,0 +1,13 @@
+{
+  "version": "1.0.0",
+  "synthetic": true,
+  "split": "development",
+  "cases": [
+    {"id": "valid", "responses": ["{\"result\":\"ok\"}"]},
+    {"id": "format_repair", "responses": ["not JSON", "{\"result\":\"ok\"}"]},
+    {"id": "wrong_value_repair", "responses": ["{\"result\":\"wrong\"}", "{\"result\":\"ok\"}"]},
+    {"id": "persistent_error", "responses": ["bad", "still bad"]},
+    {"id": "provider_failure", "responses": [null]},
+    {"id": "keyword_false_acceptance", "responses": ["{\"result\":\"wrong\",\"comment\":\"ok\"}"]}
+  ]
+}

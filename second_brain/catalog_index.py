@@ -32,6 +32,10 @@ def project_routes(con, row):
 
 
 def project_episode(con, row):
+    if row["event_type"].startswith(("task.", "prevention.", "reliability.")):
+        con.execute("DELETE FROM episode_fts WHERE id=?", (row["id"],))
+        con.execute("DELETE FROM episode_index WHERE event_id=?", (row["id"],))
+        return
     metadata = json.loads(row["metadata"])
     topics = metadata.get("topics", [])
     topics = [topic for topic in topics if isinstance(topic, str)] if isinstance(topics, list) else []

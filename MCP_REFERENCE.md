@@ -19,6 +19,8 @@ $env:SB_TOKEN = '<dashboarddan üretilmiş kısıtlı token>'
 
 API servisi önce çalışıyor olmalı. stdout yalnız MCP protokolüne ayrılır. Her araç çağrısı token ile loopback HTTP API'ye gider; token ve servis adresi araç argümanlarından değiştirilemez.
 
+Kapsam adları büyük/küçük harfe duyarlıdır: `secondbrain` ile `SecondBrain` farklı kapsamlardır. `Scope access denied` hatasında istemciye izin verilen kapsamın tam adını kullan. Bu hata anahtarın geçersiz olduğu anlamına gelmez. MCP, kimlik doğrulama ve hassasiyet sınırı hatalarını ayrıca belirtir; diğer erişim hatalarında genel yetki mesajını korur.
+
 Varsayılan sözleşme sürümü 3, yalnız dört araç sunar: `brain.prepare_context`, `brain.remember`, `brain.navigate`, `brain.read`. Skill/tool listeleri `navigate` dallarından, seçili ayrıntılar `read` ile alınır. `SB_MCP_PROFILE=full` eski arama, düzeltme, profil, timeline, feedback ve yönetim araçlarını ayrıca açar; model token'ının yetkilerini genişletmez. Aşağıda bu eski araçların davranışları da uyumluluk için açıklanır.
 
 Kişisel veya proje hafızası gerektiğinde `prepare_context(query,scope,budget)` çağır. Önceki tam paket hâlâ bağlamdaysa aynı istekle `known_state=önceki.state` gönderilebilir. `unchanged=true` önceki paketi yeniden kullanır. Durum kimliği 10 dakika geçerlidir. Yeni sohbet veya bağlam sıkıştırması sonrasında eski paketi yeniden iste.

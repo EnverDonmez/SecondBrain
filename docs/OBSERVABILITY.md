@@ -1,0 +1,13 @@
+# Gözlem ve makbuz
+
+Yeni büyük dashboard yoktur. `python -m second_brain --data data usage --scope secondbrain`, `doctor`, `/api/receipts`, `/api/runtime` ve `/api/reliability/status` kullanılır. CLI managed restricted token'ı içerik göstermeden bulur. Eski server'da usage service reachable / receipts unavailable / UNVERIFIED döndürür; sahte sıfır başarı sayısı üretmez.
+
+task.receipt tenant/principal/scope/session/task anahtarına göre tek kök; task.observation trigger/event/stabil revision kimliğiyle idempotenttir. Timestamp içeren context token'ı dedup anahtarı değildir. Yalnız receipt.recorded server audit attestasyonu olan kayıtlar güvenilir sayaçlara girer; client'ın aynı isimde event yazması yetmez. Request HMAC'i aynı event kimliğinde farklı payload kullanımını reddeder. Aynı API sürecinde eşzamanlı client'lar kilitle korunur. Çok-process doğrudan DB writer desteği iddia edilmez. Correlation, server zamanları, client/version iddiası, authorized record/rule ID'leri, revision ve gerçek validator/run ilişkileri saklanır. Client-submitted model adı doğrulanmış provider sürümü değildir.
+
+İsteğin alınması, context'in getirilmesi, response'a konması, client'ın tüketmesi, kuralın uygulanması, validation ve teslimat withholding ayrı iddialardır. Receipt tek başına client consumption/adherence kanıtı değildir. Gerçek CLI testinde synthetic sentinel'in inference request'inde görülmesi ayrı kanıttır. Genel lifecycle HTTP isteği herhangi bir yetkili client'tan gelebilir; client alanı genuine Codex launch attestation'ı değildir.
+
+Manuel prepare_context capture izni varsa metadata receipt üretir; query loglanmaz. Explicit `--context-only` `/api/context/preview` ile salt okunur kalır, receipt üretmez. Reader-only/preview çağrıları sayaca girmeyebilir. Tarihsel read sıklığı eski loglardan çıkarılamaz. Sayılar en yeni 1000 yetkili event penceresinin alt sınırıdır; benzersiz anlamsal görev veya tüm geçmiş kullanım diye sunulmaz. Hook observation sayısı her prompt'un kapsandığını kanıtlamaz.
+
+Migration 10 yeni tablo açmaz: task/prevention/reliability olaylarını conversational FTS projection ve source context clock'undan ayırır. Makbuz kendi state'ini sürekli geçersizleştirmez ve retrieval'ı kirletmez. Canonical olaylar silinmez; yalnız türev episode girdileri çıkarılır. Migration onaylı HTTP geçişinde canlı DB'ye uygulandı.
+
+Run/error, receipt/observation ve prevention/state/approval aileleri parent/source ilişkileriyle birlikte unutulur; server transition audit'i de temizlenir. Raw prompt/final yanıt, secret, dosya içeriği ve özel düşünme süreci yeni receipt'te yoktur. Bilinmeyen ölçüm veya client sonucu doğrulanmış gibi yazılmaz.

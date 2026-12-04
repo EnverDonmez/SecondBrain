@@ -1,5 +1,7 @@
 # Mimari
 
+Oturum 2: bu dosya kanonik bellek ürününü; [güvenilirlik yürütmesi](docs/ARCHITECTURE.md), [Client Adapter](docs/CLIENT_ADAPTERS.md) ve [observability](docs/OBSERVABILITY.md) ayrı sorumlulukları açıklar. ModelAdapter model üretimi, Client Adapter istemci lifecycle olayları içindir. Aşağıdaki güncellik kontrolleri bir bellek çağrısı olduğunda çalışır; desktop'ta her tur otomatik çağrı yapıldığını tek başına kanıtlamaz. Yeni hook'lar stage edilmiştir; HTTP reload onayla yapıldı, desktop hook trust doğrulaması bekler.
+
 Güncel varsayılan: SQLite kaynak/iddia deposu → normalleştirilmiş özellik kimliği → FTS ve sınırlı graf projeksiyonu → bütçeli bağlam → dört MCP aracı. Her tur veri güncelliği kontrol edilir; eldeki paket aynıysa `known_state` ile kaynaklar tekrar taşınmaz. Aynı beyanın yeni kanıtı kopya sürüm üretmez; düzeltmelerde graf projeksiyonu geçerli sürümlere yönelir. Çekirdek açılışta opsiyonel sayısal/medya modüllerini yüklemez. [ADR 0006](docs/adr/0006-coherent-memory.md), [doğrulama raporu](reports/coherent-memory-20261028/REPORT.md).
 
 28 Ekim 2026: [ADR 0005](docs/adr/0005-direct-user-statements.md) sıradan açık kullanıcı beyanlarını ikinci onay olmadan etkinleştirip aynı özellikte tek uygun güncel kaydı sürümlendirir. Kaynak/valid time/known time ve geçmiş korunur; genel approve yetkisi modele verilmez. Ek model veya yeni kanonik depo gerekmez.

@@ -81,6 +81,12 @@ class Brain:
         self.context_state = ContextState(self)
 
     @property
+    def reliability(self):
+        from .reliability import ReliabilityEngine
+
+        return ReliabilityEngine(self)
+
+    @property
     def multimodal(self):
         if self._multimodal is None:
             from .multimodal import Multimodal
@@ -324,6 +330,7 @@ class Brain:
                 args.get("known_at"),
                 state=reserved,
                 handoffs=handoffs,
+                include_global_preferences=not request.automatic,
             )
             query = args.get("query", "Beynimi tara")
             if packet["intent"] == "continuity":
@@ -350,14 +357,19 @@ class Brain:
                     ),
                     principal,
                 )
-            for skill in self.directory.resources("skills", resource_query, principal):
+            resource_reader = (
+                principal.model_copy(update={"scopes": [request.scope]})
+                if request.automatic and request.scope
+                else principal
+            )
+            for skill in self.directory.resources("skills", resource_query, resource_reader):
                 prospective = {**packet, "skills": packet["skills"] + [skill]}
                 if measure_context(prospective) <= packet["budget"]:
                     packet = prospective
                 else:
                     packet["truncated"] = True
             relevant_tools = {
-                row["id"] for row in self.directory.resources("tools", resource_query, principal)
+                row["id"] for row in self.directory.resources("tools", resource_query, resource_reader)
             }
             for tool in self.tools.capabilities(principal):
                 if tool["id"] not in relevant_tools:
@@ -383,7 +395,43 @@ class Brain:
             component, method, model = typed
             return getattr(getattr(self, component), method)(model(**args), principal)
         if operation == "brain.prepare_context":
-            return self._prepare_task_context(args, principal)
+            packet = self._prepare_task_context(args, principal)
+            if "capture" in principal.permissions:
+                from .receipts import Receipts
+                import hashlib
+                import secrets
+
+                scope = args.get("scope") or "global"
+                if principal.permits_scope(scope):
+                    refs = packet.get("records", [])
+                    sensitivity = max(
+                        [0, *(self.memory.get(r["id"], principal)["sensitivity"] for r in refs)]
+                    )
+                    Receipts(self).record(
+                        principal,
+                        scope=scope,
+                        session="manual-context",
+                        task=hashlib.sha256(dumps([scope, args.get("query", "")]).encode()).hexdigest(),
+                        client=principal.id,
+                        trigger="brain.prepare_context",
+                        event_id=secrets.token_hex(16),
+                        sensitivity=sensitivity,
+                        observation={
+                            "entrypoint": "manual",
+                            "memory_call_received": True,
+                            "context_retrieved": True,
+                            "context_returned": True,
+                            "memory_revision": packet.get("state"),
+                            "record_ids": [r["id"] for r in refs],
+                            "mandatory_rule_ids": [r["id"] for r in refs if r["memory_type"] == "POLICY"],
+                            "rule_applied": False,
+                            "validator_ran": False,
+                            "delivery_blocked": False,
+                            "integration_level": "L1",
+                            "real_task_identity_known": False,
+                        },
+                    )
+            return packet
         if operation == "brain.get_profile":
             return self.retrieval.search(
                 SearchInput(subject="user", scope=args.get("scope", "global"), limit=100), principal

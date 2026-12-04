@@ -29,7 +29,7 @@ class Privacy:
         memories = self.db.rows("SELECT * FROM memories WHERE tenant=?", (principal.tenant,))
         support = self.receipts(principal.tenant)
         all_events = self.db.rows("SELECT * FROM events WHERE tenant=?", (principal.tenant,))
-        clips = self.clip_links(principal.tenant)
+        clips = self.clip_links(principal.tenant) + self.reliability_links(principal.tenant)
         links = self.db.rows(
             "SELECT ea.* FROM event_assets ea JOIN events e ON e.id=ea.event_id WHERE e.tenant=?",
             (principal.tenant,),
@@ -109,6 +109,30 @@ class Privacy:
             )
         ]
 
+    def reliability_links(self, tenant):
+        """Run/error diagnostics form one erasure unit without retaining outputs."""
+        links = [
+            (row["run_id"], row["error_id"])
+            for row in self.db.rows(
+                "SELECT r.id AS run_id,e.id AS error_id FROM events r JOIN events e "
+                "ON e.tenant=r.tenant AND e.scope=r.scope "
+                "AND json_extract(e.payload,'$.run_id')=r.source_id "
+                "WHERE r.tenant=? AND r.source='reliability' AND e.source='reliability' "
+                "AND r.event_type='reliability.run' AND e.event_type='reliability.error'",
+                (tenant,),
+            )
+        ]
+        links.extend(
+            (row["parent_id"], row["id"])
+            for row in self.db.rows(
+                "SELECT e.parent_id,e.id FROM events e JOIN events p ON p.id=e.parent_id "
+                "WHERE e.tenant=? AND p.tenant=e.tenant AND p.scope=e.scope "
+                "AND e.source IN ('task-observation','prevention-state','prevention-approval','reliability')",
+                (tenant,),
+            )
+        )
+        return links
+
     def forget(self, identity, principal):
         require(principal, "delete")
         with self.db.lock:
@@ -170,7 +194,7 @@ class Privacy:
                 "SELECT id,logical_id,source_event_ids FROM memories WHERE tenant=?", (tenant,)
             ).fetchall()
             support = self.receipts(tenant)
-            clips = self.clip_links(tenant)
+            clips = self.clip_links(tenant) + self.reliability_links(tenant)
             logicals: set[str] = set()
             changed = True
             while changed:
@@ -205,6 +229,10 @@ class Privacy:
                         "UPDATE memories SET related_memory_ids=? WHERE id=?", (dumps(retained), row["id"])
                     )
             for eid in eids:
+                con.execute(
+                    "DELETE FROM audit WHERE tenant=? AND target=? AND action IN ('prevention.transition','reliability.error.recorded','receipt.recorded')",
+                    (tenant, eid),
+                )
                 con.execute("DELETE FROM events WHERE id=? AND tenant=?", (eid, tenant))
                 con.execute("DELETE FROM event_assets WHERE event_id=?", (eid,))
                 con.execute("DELETE FROM feedback WHERE event_id=? AND tenant=?", (eid, tenant))

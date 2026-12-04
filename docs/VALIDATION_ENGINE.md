@@ -1,0 +1,9 @@
+# Bağımsız doğrulama
+
+Durumlar PASS, FAIL, PARTIAL, UNVERIFIED, NOT_APPLICABLE. Check sonucu üretici modelden alınmaz; host registry'deki validator gerçek text/bytes üzerinde çalışır. Bilinmeyen validator, bozuk parametre veya exception UNVERIFIED olur. Her validator'a izole Product kopyası verilir. Kayıtlı validator kodu trusted application code'dur; kötü niyetli validator'a karşı OS izolasyonu yoktur.
+
+Yerleşik kontroller: JSON object (duplicate key ve NaN/Infinity literal reddi), belirli JSON alanının beklenen JSON değerine eşitliği, text containment, image dimensions, exact artifact SHA-256 ve original PNG compositing. Kaynak varlık hash'i owner-approved rule içinde beklenir; çıktı hash'iyle eşit olması beklenmez. Composite kontrolü orijinal PNG + trusted background'dan orantılı ölçekleme/konumlandırmayı yeniden hesaplar ve final RGBA piksel matrisini karşılaştırır. Dönüşüm ve canvas sınırları denetlenir.
+
+Seviyeler Task bazındadır: A kontrol yoksa UNVERIFIED içerik teslimine izin verir; kritik kural varsa yine uygulanır. B kaynak desteği validator'ı gerektirir; yerleşik source_support yok, dolayısıyla doğrulanmamış kaynak iddiası geçemez. C/D en az bir P0/P1 check ister; D ayrıca artifact bytes ister. Bir format kontrolü genel olgusal/kod doğruluğu kanıtı değildir. Göreve uygun check kapsamı trusted host'un sorumluluğudur.
+
+Düzey Grup referansının bu dilimde çalışan kısmı: sentetik orijinal PNG, logo üretimini yasaklayan operation, compositing sırası, source hash/piksel ve 1080×1080. Gerçek şirket logosu/font/ürün dosyaları kullanılmadı. Montserrat ExtraBold renderer/font kanıtı ve ürün ayrıntısı/estetik değerlendirmesi eksiktir; font_usage bilinmeyen validator olarak UNVERIFIED üretir. Testteki başarılı alt senaryo bütün gerçek tasarım gereksinimlerinin tamamlandığı anlamına gelmez.

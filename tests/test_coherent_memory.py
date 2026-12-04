@@ -302,7 +302,7 @@ def test_migration_preserves_original_names_and_builds_property_keys(tmp_path, b
     saved = migrated.one("SELECT * FROM memories WHERE id=?", (first["id"],))
     assert saved["subject"] == "Kullanıcı" and saved["predicate"] == "class_year"
     assert saved["subject_key"] == "user" and saved["predicate_key"] == "education.year"
-    assert migrated.one("PRAGMA user_version")["user_version"] == 9
+    assert migrated.one("PRAGMA user_version")["user_version"] == 10
 
 
 def test_reserved_user_identity_cannot_be_merged_with_another_person(brain, make_memory):

@@ -548,6 +548,7 @@ class Retrieval:
         known_at=None,
         state=None,
         handoffs=None,
+        include_global_preferences=True,
     ):
         if not 512 <= budget <= 32000:
             raise ValueError("Context budget must be between 512 and 32000 conservative tokens")
@@ -612,9 +613,10 @@ class Retrieval:
                     SearchInput(scope="global", memory_type=MemoryType.POLICY, limit=1, offset=100), principal
                 )["items"]
             )
-            preferences = self.search(
-                SearchInput(scope="global", memory_type=MemoryType.USER_PREFERENCE, limit=13), principal
-            )["items"]
+            if include_global_preferences:
+                preferences = self.search(
+                    SearchInput(scope="global", memory_type=MemoryType.USER_PREFERENCE, limit=13), principal
+                )["items"]
         scoped_policies = []
         if handoffs is None or scope not in (None, "global"):
             scoped_policies = self.search(

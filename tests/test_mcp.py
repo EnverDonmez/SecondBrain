@@ -7,7 +7,10 @@ import sys
 import threading
 import time
 
+import httpx
+import pytest
 import uvicorn
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
@@ -15,6 +18,41 @@ from second_brain.api import create_app
 from second_brain.models import OWNER, EventInput, MemoryInput, Principal
 from second_brain.security import create_token
 from second_brain.skills import recall_skill_package
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "expected"),
+    [
+        (403, {"error": "Scope access denied"}, "Scope names are case-sensitive"),
+        (401, {"error": "Authentication required"}, "Client authentication failed"),
+        (403, {"error": "Authentication required"}, "Client authentication failed"),
+        (403, {"error": "Sensitivity clearance exceeded"}, "client's clearance"),
+        (403, {"error": "unexpected-sensitive-detail"}, "Client access denied"),
+        (403, {"error": ["unexpected-sensitive-detail"]}, "Client access denied"),
+        (403, ["unexpected-sensitive-detail"], "Client access denied"),
+        (403, None, "Client access denied"),
+    ],
+)
+def test_mcp_denial_diagnostics(monkeypatch, status, body, expected):
+    from second_brain.mcp_server import request_action
+
+    monkeypatch.setenv("SB_TOKEN", "synthetic-restricted-token")
+    monkeypatch.setenv("SB_AUTOSTART", "0")
+    client_class = httpx.Client
+
+    def respond(request):
+        assert request.url.path == "/api/action/brain.prepare_context"
+        if body is None:
+            return httpx.Response(status, text="unexpected-sensitive-detail")
+        return httpx.Response(status, json=body)
+
+    monkeypatch.setattr(
+        httpx, "Client", lambda **kwargs: client_class(transport=httpx.MockTransport(respond), **kwargs)
+    )
+    with pytest.raises(ToolError) as error:
+        request_action("brain.prepare_context", {"scope": "SecondBrain"})
+    assert expected in str(error.value)
+    assert "unexpected-sensitive-detail" not in str(error.value)
 
 
 def test_real_mcp_stdio_http_and_cross_client_read(tmp_path):
@@ -212,6 +250,7 @@ def test_real_mcp_stdio_http_and_cross_client_read(tmp_path):
             assert not source.is_error and "brain.prepare_context" in str(source.content)
             outside = await session.call_tool("brain.prepare_context", {"scope": "private"})
             assert outside.is_error
+            assert "Scope names are case-sensitive" in str(outside.content)
             resumed = await session.call_tool(
                 "brain.prepare_context", {"query": "Nerede kalmıştık?", "scope": "global"}
             )

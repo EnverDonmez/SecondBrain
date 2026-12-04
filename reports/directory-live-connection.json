@@ -4,7 +4,6 @@
   "exact_source_read_verified": true,
   "task_context_verified": true,
   "real_user_project_direction_saved": true,
-  "source_event_id": null,
   "candidate_count": 2,
   "owner_approval_required": true,
   "retry_idempotency_verified": true,

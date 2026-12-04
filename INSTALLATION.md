@@ -5,7 +5,7 @@
 v0.1 beta Windows'ta tek kullanıcı için doğrulanır. Python 3.12+ ve ağ bağlantısı yalnız ilk paket/model indirmesi için gerekir. Script mevcut Codex bundled Python'ını, `py -3` veya PATH'teki Python'ı seçer ve sürümünü doğrular. Node yalnız geliştirmedeki frontend sözdizimi denetimi içindir; uygulamanın çalışması Node gerektirmez.
 
 ```powershell
-cd $env:USERPROFILE\Desktop\SecondBrain
+cd .\SecondBrain
 .\scripts\Setup.ps1
 .\scripts\Start.ps1 -Background
 ```

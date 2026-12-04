@@ -176,6 +176,7 @@ ContextSection = Literal["records", "sources", "episodes", "handoffs", "skills",
 class ContextInput(StrictModel):
     query: str = Field(default="Beynimi tara", max_length=2000)
     scope: str | None = None
+    automatic: bool = Field(default=False, strict=True)
     budget: int = Field(default=3000, ge=512, le=32000)
     engine: Literal["economy", "fts", "bm25", "hybrid", "vector", "graph", "mem0"] = "economy"
     graph_hops: int = Field(default=1, ge=0, le=2)
