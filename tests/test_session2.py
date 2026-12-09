@@ -1,3 +1,4 @@
+import json
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -344,3 +345,13 @@ def test_postcompact_records_fresh_context_but_uses_codex_common_output(brain):
     assert not prompt["context"]["unchanged"]
     assert render_hook_response("UserPromptSubmit", prompt)["hookSpecificOutput"]["additionalContext"]
     assert render_hook_response("SessionStart", started)["hookSpecificOutput"]["additionalContext"]
+
+
+def test_wire_context_uses_compact_utf8_without_changing_the_packet():
+    context = {"records": [{"id": "first", "value": "Kırlangıç"}, {"id": "second", "value": "Çakıl"}]}
+    receipt = {"receipt_id": "receipt"}
+    rendered = render_hook_response("UserPromptSubmit", {"context": context, "receipt": receipt})
+    payload = {"second_brain": context, "receipt": receipt, "mode": "advisory"}
+    text = rendered["hookSpecificOutput"]["additionalContext"]
+    assert json.loads(text) == payload
+    assert text == json.dumps(payload, ensure_ascii=False, separators=(",", ":"))

@@ -246,6 +246,7 @@ def render_hook_response(event, response):
             "additionalContext": json.dumps(
                 {"second_brain": context, "receipt": response["receipt"], "mode": "advisory"},
                 ensure_ascii=False,
+                separators=(",", ":"),
             ),
         }
     }
