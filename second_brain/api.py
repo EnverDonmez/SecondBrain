@@ -193,7 +193,13 @@ def create_app(root=None, run_worker=True):
     def client_lifecycle(body: dict, principal=Depends(authenticate)):
         from .client_adapters import Lifecycle, lifecycle
 
-        return lifecycle(brain, Lifecycle(**body), principal)
+        request = Lifecycle(**body)
+        result = lifecycle(brain, request, principal)
+        if request.event == "PostCompact":
+            # Keep lifecycle receipts, but do not send context to older hook
+            # clients that would wrap it in unsupported PostCompact output.
+            return {**result, "context": None}
+        return result
 
     @app.post("/api/context/preview")
     def preview_context(body: dict, principal=Depends(authenticate)):

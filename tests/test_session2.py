@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from second_brain.api import create_app
-from second_brain.client_adapters import Lifecycle, lifecycle
+from second_brain.client_adapters import Lifecycle, lifecycle, render_hook_response
 from second_brain.models import OWNER, ContextInput, EventInput, Principal
 from second_brain.receipts import Receipts
 from second_brain.reliability import Check, Rule, Task
@@ -332,3 +332,17 @@ def test_replayed_stop_is_idempotent_and_forged_receipt_does_not_count(brain):
     assert Receipts(brain).status(agent(), "demo")["automatic_hook_observations"] == 1
     with pytest.raises(ValueError, match="different payload"):
         lifecycle(brain, request.model_copy(update={"output": "{}"}), agent())
+
+
+def test_postcompact_records_fresh_context_but_uses_codex_common_output(brain):
+    started = lifecycle(brain, input_event(), agent())
+    compact = lifecycle(
+        brain, input_event("PostCompact", known_state=started["context"]["state"]), agent()
+    )
+    assert compact["receipt"]["receipt_id"]
+    assert not compact["context"]["unchanged"]
+    assert render_hook_response("PostCompact", compact) == {}
+    prompt = lifecycle(brain, input_event("UserPromptSubmit"), agent())
+    assert not prompt["context"]["unchanged"]
+    assert render_hook_response("UserPromptSubmit", prompt)["hookSpecificOutput"]["additionalContext"]
+    assert render_hook_response("SessionStart", started)["hookSpecificOutput"]["additionalContext"]

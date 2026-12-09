@@ -226,6 +226,11 @@ def hook_payload(payload, scope, version="unknown"):
 
 
 def render_hook_response(event, response):
+    if event == "PostCompact":
+        # Codex accepts common fields only for PostCompact. The service has
+        # already recorded the event; UserPromptSubmit or SessionStart will
+        # fetch and deliver fresh context before the next model turn.
+        return {}
     context = response.get("context")
     if context is None:
         if response.get("validation"):
