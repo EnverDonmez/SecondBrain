@@ -58,6 +58,10 @@ def ensure_service(root, port=8765, timeout=20):
         return {"started": False, "url": f"http://127.0.0.1:{port}", "health": health}
     # A silent listener must never cause initialization of a second brain.
     with socket.socket() as probe:
+        if os.name != "nt":
+            # Match the asyncio listen socket on POSIX: closed connections may
+            # still be in TIME_WAIT after shutdown, without a live listener.
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             probe.bind(("127.0.0.1", port))
         except OSError as exc:

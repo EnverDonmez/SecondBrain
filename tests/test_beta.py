@@ -142,6 +142,43 @@ def test_doctor_offline_does_not_create_database(tmp_path, monkeypatch):
     assert any(c["name"] == "service" and not c["ok"] for c in report["checks"])
 
 
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux loopback TIME_WAIT regression")
+def test_service_restarts_on_port_with_closed_connections(tmp_path):
+    # Force the old server side through an active close so the port retains a
+    # TIME_WAIT connection after its listener (which used SO_REUSEADDR) is gone.
+    with socket.socket() as old:
+        old.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        old.bind(("127.0.0.1", 0))
+        old.listen()
+        port = old.getsockname()[1]
+        with socket.create_connection(("127.0.0.1", port), timeout=2) as client:
+            with old.accept()[0] as server:
+                server.settimeout(2)
+                server.shutdown(socket.SHUT_WR)
+                assert client.recv(1) == b""
+                client.shutdown(socket.SHUT_WR)
+                assert server.recv(1) == b""
+    root = tmp_path / "restart"
+    running = ensure_service(root, port)
+    try:
+        assert running["started"] and running["health"]["instance_id"] == instance_id(root)
+    finally:
+        stop_test_service(running["pid"], port)
+
+
+def test_service_still_refuses_a_live_listener_without_creating_database(tmp_path, monkeypatch):
+    monkeypatch.setattr("second_brain.service.service_health", lambda port: None)
+    with socket.socket() as listener:
+        if os.name != "nt":
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+        root = tmp_path / "must-not-exist"
+        with pytest.raises(RuntimeError, match="unavailable"):
+            ensure_service(root, listener.getsockname()[1])
+        assert not root.exists()
+
+
 def test_service_lock_releases_after_exception(tmp_path):
     with pytest.raises(ValueError):
         with service_lock(tmp_path):
