@@ -58,7 +58,7 @@ The response has `answer`, `abstain`, `reason` and `sources` (source event IDs).
 It only returns a saved, active, user-asserted fact, preference, decision or project
 state. No matching visible record, a visible dispute, or insufficient budget
 returns `answer: null` and no sources. It never uses similarity or an LLM to
-guess. Use `valid_at` and `known_at` for historical lookup. Exact recall is
+guess. When the requested spelling may differ, discover the saved subject and predicate with an ordinary query in the same scope and retry the exact lookup once. Never present a similar record as the answer. Use `valid_at` and `known_at` for historical lookup. Exact recall is
 manual, read-only and independent of packet caching or handoff bounds.
 Use ordinary context for open-ended tasks, and do not treat a related hit as
 evidence for an exact fact. External assistant delivery remains advisory.

@@ -143,7 +143,7 @@ def build_server():
 
     @expose(
         name="brain.prepare_context",
-        description="Read bounded memory for a task, or use 'Nerede kalmıştık?' for a handoff. Send known_state only while retaining the exact prior packet. For section reuse send known_sections={} first, then retained section_states. Check truncated, policy_context_complete and review_required. For one remembered value pass exact_fact={subject,predicate} with scope; honor abstain and never infer a missing fact.",
+        description="Read bounded memory for a task, or use 'Nerede kalmıştık?' for a handoff. Send known_state only while retaining the exact prior packet. For section reuse send known_sections={} first, then retained section_states. Check truncated, policy_context_complete and review_required. For one remembered value pass exact_fact={subject,predicate} with scope; Use stored subject/predicate spellings. After no_matching_evidence, an ordinary query in the same scope can discover exact keys for one retry; a similar record is not an answer. Honor abstain.",
     )
     def prepare_context(
         query: str = "Beynimi tara",

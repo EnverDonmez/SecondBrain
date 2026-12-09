@@ -129,3 +129,19 @@ def test_long_value_not_silently_truncated(brain):
     seed(brain, "Turna", "kod", "x" * 800)
     assert recall(brain, budget=512)["reason"] == "evidence_over_budget"
     assert recall(brain, budget=3000)["answer"] == "x" * 800
+
+
+def test_walk_from_natural_spelling_to_canonical_keys_without_guessing(brain):
+    _, event = seed(brain, "Sazlık", "teslim kodu", "fixture-741")
+    seed(brain, "Sazlık", "takip kodu", "unrelated-decoy", scope="other")
+    assert recall(brain, "sazlik", "teslim_kodu")["abstain"]
+
+    context = brain.dispatch(
+        "brain.prepare_context",
+        {"scope": "fixture", "query": "sazlik projesinin teslim kodu"},
+        READER,
+    )
+    record = next(row for row in context["records"] if event in row["source_event_ids"])
+    answer = recall(brain, record["subject"], record["predicate"])
+    assert (answer["answer"], answer["sources"]) == ("fixture-741", [event])
+    assert recall(brain, record["subject"], "takip kodu")["abstain"]
