@@ -143,7 +143,7 @@ def build_server():
 
     @expose(
         name="brain.prepare_context",
-        description="Read bounded memory for a task, or use 'Nerede kalmıştık?' for a handoff. Send known_state only while retaining the exact prior packet. For section reuse send known_sections={} first, then retained section_states. Check truncated, policy_context_complete and review_required. For one remembered value pass exact_fact={subject,predicate} with scope; Use stored subject/predicate spellings. After no_matching_evidence, an ordinary query in the same scope can discover exact keys for one retry; a similar record is not an answer. Honor abstain.",
+        description="Read bounded memory for a task, or use 'Nerede kalmıştık?' for a handoff. Send known_state only while retaining the exact prior packet. For section reuse send known_sections={} first, then retained section_states. Check truncated, policy_context_complete and review_required. For one remembered value pass exact_fact={subject,predicate} with scope; Use stored subject/predicate spellings. After no_matching_evidence, an ordinary query in the same scope can discover exact keys for one retry; a similar record is not an answer. Honor abstain. For the first explicit Codex activation request, call with setup_offer=codex_first_use and relay the returned user-only question. There is no model approval action.",
     )
     def prepare_context(
         query: str = "Beynimi tara",
@@ -158,7 +158,10 @@ def build_server():
         known_state: str | None = None,
         known_sections: dict[str, str] | None = None,
         exact_fact: ExactFact | None = None,
+        setup_offer: Literal["codex_first_use"] | None = None,
     ) -> dict:
+        if setup_offer is not None:
+            return call("brain.prepare_context", {"setup_offer": setup_offer})
         return call(
             "brain.prepare_context",
             {

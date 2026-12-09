@@ -231,6 +231,18 @@ def test_real_mcp_stdio_http_and_cross_client_read(tmp_path):
             tools = await session.list_tools()
             assert {tool.name for tool in tools.tools} == set(CORE_TOOLS)
             assert len(tools.model_dump_json().encode()) < catalog_sizes["full"]
+            invitation = await session.call_tool("brain.prepare_context", {"setup_offer": "codex_first_use"})
+            assert not invitation.is_error
+            invitation_data = invitation.structured_content or json.loads(
+                "".join(x.text for x in invitation.content if x.type == "text")
+            )
+            assert invitation_data["onboarding"]["activated"] is False
+            assert "user" in invitation_data["onboarding"]["type"]
+            repeated = await session.call_tool("brain.prepare_context", {"setup_offer": "codex_first_use"})
+            repeated_data = repeated.structured_content or json.loads(
+                "".join(x.text for x in repeated.content if x.type == "text")
+            )
+            assert repeated_data == {"onboarding": None}
             arguments = {"query": "Türkçe", "scope": "global", "budget": 2000}
             first = await session.call_tool("brain.prepare_context", arguments)
             assert not first.is_error

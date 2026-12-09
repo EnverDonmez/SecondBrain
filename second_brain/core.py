@@ -395,6 +395,13 @@ class Brain:
             component, method, model = typed
             return getattr(getattr(self, component), method)(model(**args), principal)
         if operation == "brain.prepare_context":
+            if args.get("setup_offer") is not None:
+                if args != {"setup_offer": "codex_first_use"}:
+                    raise ValueError("Setup offers accept only the exact first-use request, not a decision")
+                from .onboarding import claim_offer
+
+                return claim_offer(self, principal)
+            args = {key: value for key, value in args.items() if key != "setup_offer"}
             if args.get("exact_fact") is not None:
                 from .fact_recall import recall_fact
                 from .models import ExactFact

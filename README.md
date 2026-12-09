@@ -51,3 +51,23 @@ Kanonik SQLite ve FTS alanları **plaintext** tutulur. Ham binary dosyalar AES-G
 ## Belgeler
 
 [Kurulum](INSTALLATION.md) · [Kullanım](USER_GUIDE.md) · [Mimari](ARCHITECTURE.md) · [Yapılandırma](CONFIGURATION.md) · [API](API_REFERENCE.md) · [MCP](MCP_REFERENCE.md) · [Şema](MEMORY_SCHEMA.md) · [Capture](CAPTURE_ADAPTERS.md) · [Motorlar](MEMORY_ENGINES.md) · [Skills](SKILL_SYSTEM.md) · [Güvenlik](SECURITY.md) · [Gizlilik](PRIVACY.md) · [Kurtarma](BACKUP_RECOVERY.md) · [Kaynaklar](SOURCE_REGISTRY.md) · [Lisans](LICENSE_AUDIT.md)
+
+
+### First use in Codex (Windows)
+
+After installing and connecting SecondBrain to Codex, say “SecondBrain’i kullan”.
+On this first explicit request, the client obtains a one-time offer from
+`brain.prepare_context(setup_offer="codex_first_use")` and relays the two
+options in the active conversation. Ordinary, manual use is the default; no
+reply changes any permission. This flow does not require a new MCP tool.
+
+For automatic use, the **owner**, not the assistant, runs
+`second-brain setup-codex-default` in a terminal. This stages a read-only hook
+for relevant general preferences only. The owner then opens `/hooks` in the
+Codex CLI and trusts **Checking relevant SecondBrain preferences**. Codex has
+the final approval; SecondBrain has no model-facing action to trust or enable
+the hook and does not interpret a chat “yes” as activation. If you choose manual
+use, skip setup; if a hook was already staged, leave it untrusted or disable
+the entry in `/hooks`. Codex configurations and other projects are preserved.
+This protects the supported integration, not a model running with unrestricted
+access to the owner's OS account or configuration files.
