@@ -71,3 +71,61 @@ use, skip setup; if a hook was already staged, leave it untrusted or disable
 the entry in `/hooks`. Codex configurations and other projects are preserved.
 This protects the supported integration, not a model running with unrestricted
 access to the owner's OS account or configuration files.
+
+### Local episode hygiene
+
+Task context keeps its existing relevance order and budget. When a source
+slot is taken by a recognized empty lifecycle notice, exact replay, or a
+source already represented by an approved memory, SecondBrain can look
+slightly further down the same authorized search (at most 12 candidates).
+Only stable upstream IDs with identical scoped content and timestamps
+are replay candidates. Separate events, attachments, changed content,
+unknown provenance and competing claims are kept. The original sources
+remain available through explicit conversation browsing and reads; no
+records or approved memories are deleted, rewritten, or promoted.
+
+When the local API service is running, a background review checks the previous
+local calendar day after 03:00 and at least 45 minutes without recorded
+ingestion. It catches up missed days from the last recorded review in chronological
+order. Each transaction scans at most 128 episodes and saves its cursor and counts.
+A restart resumes the last batch; late imports and source changes requeue only
+affected days. A fresh database starts with the previous day. Completed reports
+retain counts, not copied source text; only unfinished batches retain keyed replay
+fingerprints. A manual preview without a completed report is capped at 2,000
+episodes and flags truncation. The service does not wake a powered-off computer,
+capture desktop activity, or make model calls.
+Reports need not match the omissions for any particular search, whose candidate
+window and approved memories vary. Inspect them with:
+
+```text
+second-brain --data data memory-review
+second-brain --data data memory-review --day YYYY-MM-DD
+```
+
+Set `SB_EPISODE_HYGIENE=0` and restart the service to restore the old task
+source selection and stop reports, or set `SB_NIGHTLY_REVIEW=0` to disable
+only scheduled reporting. The manual preview remains available. The design
+preserves originals like [Claude Dreams](https://platform.claude.com/docs/en/managed-agents/dreams),
+borrows the separation between capture and maintenance from
+[LightMem](https://arxiv.org/abs/2510.18866), and follows the separation of
+technical signals and durable memory in [OpenClaw](https://docs.openclaw.ai/concepts/memory-architecture).
+
+### Compact, portable full-text storage
+
+On SQLite runtimes supporting contentless-delete indexes with stored unindexed
+IDs (SQLite 3.47 or later, feature-probed), the full-text indexes keep search
+terms and stable source IDs, not copies of the indexed text. Sources,
+timestamps, confidence and history are unchanged. Older engines use the
+classic layout with new or portable databases. Do not copy a live SQLite file
+to an older engine; use a SecondBrain encrypted backup, which exports the
+classic portable index layout. To return to the classic layout locally, use
+`SB_COMPACT_FTS=0` before starting the service. The space becomes reusable
+after index conversion even if SQLite has not shortened the file yet.
+
+
+Explicit, scoped user statements can attach later evidence to an existing current
+memory without creating a new assertion. Besides literal equality this accepts only
+recognized equivalents in typed database-engine and reply-language fields; it does
+not use embedding similarity to merge truths. Explicit corrections, authority or
+visibility changes, a prior expiry, and conflicting or qualified statements are
+not equated. Older periods stay separately recallable.

@@ -14,6 +14,7 @@ from .security import Denied, NotFound, require
 from .identity import keys as identity_keys
 from .inbox import PUBLISHED_EPISODE
 from .turkish_search import match_terms
+from .episode_hygiene import EVENT_COLUMNS, WINDOW, disposition, enabled as hygiene_enabled
 
 
 BRANCHES = {
@@ -566,6 +567,36 @@ class MemoryDirectory:
             raise ValueError("Budget is too small for record metadata; increase it")
         return header
 
+    def _context_cards(self, request, principal, already_covered):
+        raw = self.episodes(request, principal)
+        if not hygiene_enabled() or not raw:
+            return raw, False
+
+        def select(cards):
+            # IDs originate exclusively from the permission-filtered directory query.
+            # Defense in depth: repeat tenant check; same context snapshot lock held.
+            marks = ",".join("?" for _ in cards)
+            rows = self.db.rows(
+                "SELECT " + EVENT_COLUMNS + ",CASE WHEN length(e.text)<=2048 THEN e.text END AS exact_text "
+                "FROM events e WHERE e.tenant=? AND e.id IN (" + marks + ")",
+                (principal.tenant, *(c["id"] for c in cards)),
+            )
+            by_id = {row["id"]: row for row in rows}
+            seen: set[tuple] = set()
+            return [
+                card
+                for card in cards
+                if card["id"] not in already_covered and not disposition(by_id.get(card["id"]), seen)
+            ]
+
+        cleaned = select(raw)
+        if len(cleaned) == len(raw) or len(raw) <= request.limit:
+            return cleaned, False
+        window = self.episodes(request.model_copy(update={"limit": WINDOW}), principal)
+        # If the bounded view may have unseen cards, keep the existing truncated
+        # signal even when all twelve scanned slots collapse to fewer than four.
+        return select(window[:WINDOW]), len(window) > WINDOW
+
     def add_source_context(self, packet, request, principal):
         seen = set(packet["sources"])
         record_ids = [row["id"] for row in packet["records"]]
@@ -577,8 +608,8 @@ class MemoryDirectory:
                     "SELECT event_id FROM statement_receipts WHERE memory_id IN (" + marks + ")", record_ids
                 )
             )
-        cards = self.episodes(request, principal)
-        if len(cards) > 3:
+        cards, saturated = self._context_cards(request, principal, seen)
+        if saturated or len(cards) > 3:
             packet["truncated"] = True
         for card in cards[:3]:
             if card["id"] in seen:

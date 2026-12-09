@@ -280,7 +280,7 @@ def test_context_boundaries_and_budget(brain, make_memory):
 
 def test_migration_rerun(brain):
     brain.db.migrate()
-    assert brain.db.one("SELECT COUNT(*) AS n FROM migrations")["n"] == 10
+    assert brain.db.one("SELECT COUNT(*) AS n FROM migrations")["n"] == 12
 
 
 @given(

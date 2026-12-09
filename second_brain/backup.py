@@ -51,6 +51,13 @@ class BackupManager:
                 destination.execute("PRAGMA foreign_keys=ON")
                 destination.execute("DELETE FROM tokens")
                 destination.execute("DELETE FROM browser_sessions")
+                destination.execute("DELETE FROM episode_review_seen")
+                destination.execute("UPDATE episode_review_day SET dirty=1 WHERE done=0")
+                from .fts_storage import configure
+
+                destination.row_factory = sqlite3.Row
+                # Archives are readable on runtimes without compact FTS support.
+                configure(destination, compact=False)
                 destination.commit()
                 destination.execute("VACUUM")
             content = io.BytesIO()

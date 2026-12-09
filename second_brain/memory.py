@@ -10,6 +10,8 @@ from .security import Denied, NotFound, audit, normalize, require, risks
 from .turkish_search import index_text
 from typing import Callable
 
+from .statement_equivalence import same_value
+
 
 def decode(row):
     record = dict(row)
@@ -41,6 +43,19 @@ def search_text(row):
     return normalize(text + " " + concepts)
 
 
+def indexed_memory_text(con, row):
+    aliases = ""
+    if "subject_key" in row.keys():
+        aliases = " ".join(
+            r[0]
+            for r in con.execute(
+                "SELECT alias_key FROM identity_aliases WHERE tenant=? AND canonical_key=? ORDER BY alias_key",
+                (row["tenant"], row["subject_key"]),
+            )
+        )
+    return index_text(search_text(row) + " " + aliases)
+
+
 def project(con, row, catalog=True):
     row = dict(row)
     if "subject_key" in row:
@@ -54,18 +69,7 @@ def project(con, row, catalog=True):
     con.execute("DELETE FROM edges WHERE memory_id=?", (row["id"],))
     if row["status"] != "active":
         return
-    aliases = ""
-    if "subject_key" in row:
-        aliases = " ".join(
-            r[0]
-            for r in con.execute(
-                "SELECT alias_key FROM identity_aliases WHERE tenant=? AND canonical_key=? ORDER BY alias_key",
-                (row["tenant"], row["subject_key"]),
-            )
-        )
-    con.execute(
-        "INSERT INTO memory_fts VALUES(?,?)", (row["id"], index_text(search_text(row) + " " + aliases))
-    )
+    con.execute("INSERT INTO memory_fts VALUES(?,?)", (row["id"], indexed_memory_text(con, row)))
     for name in (row["subject"], row["value"][:200]):
         con.execute(
             "INSERT OR IGNORE INTO entities VALUES(?,?,?,?,?)",
@@ -231,22 +235,31 @@ class MemoryRegistry:
     def find_source_statement(self, candidate, principal):
         require(principal, "read", candidate.scope, candidate.sensitivity)
         skey, pkey = self.property_keys(candidate, principal)
-        row = self.db.one(
-            "SELECT m.id FROM memories m WHERE m.tenant=? AND m.scope=? AND m.subject_key=? AND m.predicate_key=? "
-            "AND m.memory_type=? AND m.value=? AND (m.source_event_ids=? OR EXISTS ("
-            "SELECT 1 FROM statement_receipts r WHERE r.memory_id=m.id AND r.event_id=?)) ORDER BY m.version,m.id LIMIT 1",
+        candidate_key = dict(
+            value=candidate.value, subject_key=skey, predicate_key=pkey, memory_type=candidate.memory_type
+        )
+        rows = self.db.rows(
+            "SELECT m.id,m.value,m.subject_key,m.predicate_key,m.memory_type,m.source_event_ids "
+            "FROM memories m WHERE m.tenant=? AND m.scope=? AND m.subject_key=? AND m.predicate_key=? "
+            "AND m.memory_type=? AND m.sensitivity<=? AND ((m.value=? AND m.source_event_ids=?) OR EXISTS ("
+            "SELECT 1 FROM statement_receipts r WHERE r.tenant=m.tenant AND r.memory_id=m.id AND r.event_id=?)) "
+            "ORDER BY m.version,m.id",
             (
                 principal.tenant,
                 candidate.scope,
                 skey,
                 pkey,
                 candidate.memory_type,
+                principal.clearance,
                 candidate.value,
                 dumps(candidate.source_event_ids),
                 candidate.source_event_ids[0] if len(candidate.source_event_ids) == 1 else "",
             ),
         )
-        return self.get(row["id"], principal) if row else None
+        for row in rows:
+            if same_value(row, candidate_key):
+                return self.get(row["id"], principal)
+        return None
 
     def accept_user_statement(self, identity: str, principal: Principal):
         for permission in ("read", "capture", "propose"):
@@ -316,12 +329,30 @@ class MemoryRegistry:
                     or (row["supersedes"] and row["supersedes"] != target["id"])
                 ):
                     return {**decode(row), "review_reason": "update_target_requires_review"}
-                if row["value"] == target["value"] and target["valid_to"] is None:
-                    # The fresh source remains archived, but an identical
-                    # statement need not create another assertion version.
+                if not row["supersedes"] and target["valid_to"] is None and same_value(row, target):
+                    if (
+                        row["sensitivity"] != target["sensitivity"]
+                        or row["trust"] != target["trust"]
+                        or target["trust"] != "user_asserted"
+                        or (row["topics"] != "[]" and row["topics"] != target["topics"])
+                        or (
+                            row["related_memory_ids"] != "[]"
+                            and row["related_memory_ids"] != target["related_memory_ids"]
+                        )
+                    ):
+                        return {
+                            **decode(row),
+                            "review_reason": "equivalent_with_new_metadata_requires_review",
+                        }
+                    # Repeated evidence attaches to the current assertion, not a
+                    # historical matching value. Keep both original source records.
                     con.execute("DELETE FROM memories WHERE id=?", (identity,))
-                    self._receipt(con, target, json.loads(row["source_event_ids"])[0], instant)
-                    audit(con, principal, "memory.statement_reused", target["id"])
+                    event_id = json.loads(row["source_event_ids"])[0]
+                    self._receipt(con, target, event_id, instant)
+                    con.execute("UPDATE memories SET known_to=known_to WHERE id=?", (target["id"],))
+                    audit(
+                        con, principal, "memory.statement_reused", target["id"], {"source_event_id": event_id}
+                    )
                     return {**decode(target), "statement_reused": True}
                 row["supersedes"] = target["id"]
                 con.execute("UPDATE memories SET supersedes=? WHERE id=?", (target["id"], identity))

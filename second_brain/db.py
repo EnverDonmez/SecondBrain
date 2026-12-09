@@ -1,4 +1,5 @@
 import json
+import os
 import sqlite3
 import threading
 from contextlib import contextmanager
@@ -80,6 +81,18 @@ class Database:
                         project_episode(con, row)
                 con.execute("INSERT INTO migrations VALUES(?,?)", (version, now()))
                 con.execute(f"PRAGMA user_version={version}")
+                con.commit()
+            from .fts_storage import compact_supported, configure, layout
+
+            capable = compact_supported()
+            if any(layout(con)) and not capable:
+                raise RuntimeError(
+                    "Compact FTS requires a newer SQLite; restore a portable SecondBrain backup"
+                )
+            compact = capable and os.environ.get("SB_COMPACT_FTS", "1") != "0"
+            if layout(con) != (compact, compact):
+                con.execute("BEGIN IMMEDIATE")
+                configure(con, compact=compact)
                 con.commit()
 
     @staticmethod

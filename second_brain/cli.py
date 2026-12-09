@@ -30,6 +30,8 @@ def main():
         "rotate-owner-key", help="Replace the local owner key while the service is stopped"
     )
     rotation.add_argument("--rollback-id", help="Offline emergency recovery; restores the previous key")
+    hygiene = sub.add_parser("memory-review", help="Read the latest local memory hygiene report")
+    hygiene.add_argument("--day", help="Preview a local day (YYYY-MM-DD), without writing a report")
     sub.add_parser("model-install")
     sub.add_parser("speech-model-install")
     app_server = sub.add_parser("codex-capture")
@@ -100,6 +102,17 @@ def main():
         from .maintenance import rotate_owner
 
         print(json.dumps(rotate_owner(args.data, args.rollback_id)))
+    elif args.command == "memory-review":
+        from datetime import date
+        import sqlite3
+
+        from .episode_hygiene import read_report
+
+        try:
+            day = date.fromisoformat(args.day) if args.day else None
+            print(json.dumps(read_report(args.data, day), ensure_ascii=False))
+        except (ValueError, OSError, sqlite3.Error):
+            parser.error("Use YYYY-MM-DD and an existing SecondBrain data directory")
     elif args.command == "start":
         from .service import ensure_service
 

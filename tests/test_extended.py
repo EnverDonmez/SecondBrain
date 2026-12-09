@@ -4,6 +4,7 @@ import pytest
 from PIL import Image
 
 from second_brain.db import Database
+from second_brain.fts_storage import configure
 from second_brain.models import OWNER, SearchInput
 from second_brain.security import Denied
 
@@ -11,6 +12,15 @@ from second_brain.security import Denied
 def test_migration_upgrade_preserves_data(brain, make_memory):
     memory = make_memory("Türkçe")
     with brain.db.transaction() as con:
+        configure(con, compact=False)
+        for review_trigger in con.execute(
+            "SELECT name FROM sqlite_master WHERE type='trigger' AND name LIKE 'episode_review_%'"
+        ).fetchall():
+            con.execute('DROP TRIGGER "' + review_trigger["name"] + '"')  # noqa: S608 -- fixed fixture
+        con.execute("DROP TABLE episode_review_seen")
+        con.execute("DROP TABLE episode_review_day")
+        con.execute("DROP INDEX episode_review_time")
+        con.execute("DROP INDEX episode_review_ingest")
         for trigger in con.execute(
             "SELECT name FROM sqlite_master WHERE type='trigger' AND name LIKE 'context_%'"
         ).fetchall():

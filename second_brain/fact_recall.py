@@ -42,6 +42,23 @@ def recall_fact(brain, principal: Principal, request: ContextInput, fact: ExactF
         brain.retrieval.mark_disputes(rows, search, principal)
         if any(row.get("review_required") for row in rows):
             return abstain("conflicting_evidence")
+        ids = [row["id"] for row in rows]
+        receipts = []
+        if ids:
+            receipts = brain.db.rows(
+                "SELECT r.event_id FROM statement_receipts r JOIN events e ON e.id=r.event_id "
+                "JOIN memories m ON m.id=r.memory_id WHERE r.tenant=? AND e.tenant=r.tenant AND e.scope=m.scope "
+                "AND e.sensitivity<=? AND r.accepted_at<=? AND e.ingested_at<=? AND e.occurred_at<=? "
+                "AND r.memory_id IN (SELECT value FROM json_each(?)) ORDER BY r.accepted_at DESC,r.event_id LIMIT 12",
+                (
+                    principal.tenant,
+                    principal.clearance,
+                    search.known_at,
+                    search.known_at,
+                    search.valid_at,
+                    dumps(ids),
+                ),
+            )
     support = [(row["value"], json.loads(row["source_event_ids"])) for row in rows]
     support = [(value, sources) for value, sources in support if sources]
     values = {value for value, _ in support}
@@ -57,4 +74,14 @@ def recall_fact(brain, principal: Principal, request: ContextInput, fact: ExactF
     }
     if len(dumps(result).encode("utf-8")) > request.budget:
         return abstain("evidence_over_budget")
+    added = 0
+    for receipt in receipts:
+        event_id = receipt["event_id"]
+        if event_id not in result["sources"]:
+            trial = {**result, "sources": sorted([*result["sources"], event_id])}
+            if len(dumps(trial).encode("utf-8")) <= request.budget:
+                result = trial
+                added += 1
+                if added == 3:
+                    break
     return result

@@ -209,7 +209,12 @@ class Privacy:
                         logicals.add(row["logical_id"])
                         eids.update(sources)
                 changed = before != (len(mids), len(eids), len(logicals))
+            memory_changed = False
+            episode_changed = False
             for mid in mids:
+                memory_changed |= bool(
+                    con.execute("SELECT 1 FROM memory_fts WHERE id=? LIMIT 1", (mid,)).fetchone()
+                )
                 con.execute(
                     "DELETE FROM audit WHERE tenant=? AND action='memory.conversation_change' AND target=?",
                     (tenant, mid),
@@ -229,6 +234,9 @@ class Privacy:
                         "UPDATE memories SET related_memory_ids=? WHERE id=?", (dumps(retained), row["id"])
                     )
             for eid in eids:
+                episode_changed |= bool(
+                    con.execute("SELECT 1 FROM episode_index WHERE event_id=? LIMIT 1", (eid,)).fetchone()
+                )
                 con.execute(
                     "DELETE FROM audit WHERE tenant=? AND target=? AND action IN ('prevention.transition','reliability.error.recorded','receipt.recorded')",
                     (tenant, eid),
@@ -274,6 +282,10 @@ class Privacy:
                         "INSERT OR IGNORE INTO tombstones VALUES(?,?,?,?,?)",
                         (tid, tenant, kind, target, entry["created_at"]),
                     )
+            if memory_changed or episode_changed:
+                from .fts_storage import purge_deleted_terms
+
+                purge_deleted_terms(con, memories=memory_changed, episodes=episode_changed)
         for aid in aids:
             self.vault.erase(aid)
         if self.projection_delete is not None:

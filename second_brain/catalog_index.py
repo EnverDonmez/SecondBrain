@@ -31,21 +31,23 @@ def project_routes(con, row):
     )
 
 
-def project_episode(con, row):
-    if row["event_type"].startswith(("task.", "prevention.", "reliability.")):
-        con.execute("DELETE FROM episode_fts WHERE id=?", (row["id"],))
-        con.execute("DELETE FROM episode_index WHERE event_id=?", (row["id"],))
-        return
+def episode_searchable(row):
     metadata = json.loads(row["metadata"])
     topics = metadata.get("topics", [])
     topics = [topic for topic in topics if isinstance(topic, str)] if isinstance(topics, list) else []
     hints = str(metadata.get("checkpoint") or "") + " " + " ".join(topics)
     text = row["text"] + " " + hints
     concepts = " ".join("sbconcept" + term[1:] for term in terms(text) if term.startswith("@"))
+    return text, index_text(normalize(text + " " + concepts)), metadata
+
+
+def project_episode(con, row):
     con.execute("DELETE FROM episode_fts WHERE id=?", (row["id"],))
-    con.execute(
-        "INSERT INTO episode_fts VALUES(?,?)", (row["id"], index_text(normalize(text + " " + concepts)))
-    )
+    if row["event_type"].startswith(("task.", "prevention.", "reliability.")):
+        con.execute("DELETE FROM episode_index WHERE event_id=?", (row["id"],))
+        return
+    text, indexed, metadata = episode_searchable(row)
+    con.execute("INSERT INTO episode_fts VALUES(?,?)", (row["id"], indexed))
     note = str(metadata.get("note") or "") if row["event_type"] == "clip.captured" else ""
     con.execute(
         "INSERT OR REPLACE INTO episode_index VALUES(?,?)", (row["id"], int(bool(risks(text + " " + note))))

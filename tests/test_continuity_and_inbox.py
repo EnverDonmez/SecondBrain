@@ -135,8 +135,19 @@ def test_turkish_stems_survive_migration_and_return_original_evidence(brain, mak
     record = make_memory(value="Şehir, beyin ve kitap araştırması", predicate="referans")
     with brain.db.transaction() as con:
         # Simulate pre-upgrade FTS rows without derived Turkish terms.
+        from second_brain.fts_storage import configure
+
+        configure(con, compact=False)
         con.execute("UPDATE memory_fts SET search_text=? WHERE id=?", (record["value"], record["id"]))
         con.execute("UPDATE episode_fts SET text=?", (record["value"],))
+        for review_trigger in con.execute(
+            "SELECT name FROM sqlite_master WHERE type='trigger' AND name LIKE 'episode_review_%'"
+        ).fetchall():
+            con.execute('DROP TRIGGER "' + review_trigger["name"] + '"')  # noqa: S608 -- fixed fixture
+        con.execute("DROP TABLE episode_review_seen")
+        con.execute("DROP TABLE episode_review_day")
+        con.execute("DROP INDEX episode_review_time")
+        con.execute("DROP INDEX episode_review_ingest")
         con.execute("DELETE FROM migrations WHERE version>=8")
         con.execute("PRAGMA user_version=7")
     Database(brain.db.root)

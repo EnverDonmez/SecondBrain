@@ -51,16 +51,28 @@ def create_app(root=None, run_worker=True):
     @asynccontextmanager
     async def lifespan(app):
         thread = None
+        review = None
         if run_worker:
             brain.queue.recover_interrupted()
             thread = threading.Thread(target=brain.worker, daemon=True, name="brain-ingestion")
             thread.start()
+            from .episode_hygiene import worker as review_worker
+
+            review = threading.Thread(
+                target=review_worker,
+                args=(brain.db, brain.stop_event),
+                daemon=True,
+                name="brain-episode-review",
+            )
+            review.start()
         try:
             yield
         finally:
             brain.stop_event.set()
             if thread:
                 thread.join(timeout=5)
+            if review:
+                review.join(timeout=5)
 
     app = FastAPI(
         title="Second Brain OS",
