@@ -22,6 +22,10 @@ def main():
     usage.add_argument("--scope")
     review = sub.add_parser("policy-review", help="Read scoped POLICY candidates and their evidence")
     review.add_argument("--scope")
+    session = sub.add_parser("session-writes", help="Preview audited memory writes without changing them")
+    session.add_argument("--scope", required=True)
+    session.add_argument("--session-id", required=True)
+    session.add_argument("--limit", type=int, default=50)
     rotation = sub.add_parser(
         "rotate-owner-key", help="Replace the local owner key while the service is stopped"
     )
@@ -121,6 +125,29 @@ def main():
                 }
             )
         )
+    elif args.command == "session-writes":
+        owner_file = Path(args.data) / "owner.token"
+        if not owner_file.is_file() or owner_file.stat().st_size > 4096:
+            parser.error("Local owner token is unavailable; select the running service's data directory")
+        from .service import service_health, validate_service
+
+        port = int(os.environ.get("SB_PORT", "8765"))
+        health = service_health(port)
+        if health is None:
+            parser.error("The local SecondBrain service is not running")
+        validate_service(health, args.data)
+        with httpx.Client(
+            base_url=f"http://127.0.0.1:{port}",
+            headers={"Authorization": "Bearer " + owner_file.read_text("utf-8").strip()},
+            trust_env=False,
+            timeout=10,
+        ) as client:
+            response = client.get(
+                "/api/session-writes",
+                params={"scope": args.scope, "session_id": args.session_id, "limit": args.limit},
+            )
+            response.raise_for_status()
+            print(json.dumps(response.json(), ensure_ascii=False, indent=2))
     elif args.command == "model-install":
         from .providers import install_model
 

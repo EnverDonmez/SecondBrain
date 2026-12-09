@@ -336,9 +336,7 @@ def test_replayed_stop_is_idempotent_and_forged_receipt_does_not_count(brain):
 
 def test_postcompact_records_fresh_context_but_uses_codex_common_output(brain):
     started = lifecycle(brain, input_event(), agent())
-    compact = lifecycle(
-        brain, input_event("PostCompact", known_state=started["context"]["state"]), agent()
-    )
+    compact = lifecycle(brain, input_event("PostCompact", known_state=started["context"]["state"]), agent())
     assert compact["receipt"]["receipt_id"]
     assert not compact["context"]["unchanged"]
     assert render_hook_response("PostCompact", compact) == {}

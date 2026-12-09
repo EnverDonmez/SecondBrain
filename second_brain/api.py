@@ -685,6 +685,17 @@ def create_app(root=None, run_worker=True):
             audit(con, principal, "token.revoked", identity)
         return {"revoked": identity}
 
+    @app.get("/api/session-writes")
+    def session_write_preview(
+        scope: str = Query(min_length=1, max_length=180),
+        session_id: str = Query(min_length=1, max_length=200),
+        limit: int = Query(default=50, ge=1, le=100),
+        principal=Depends(authenticate),
+    ):
+        from .session_writes import session_writes
+
+        return session_writes(brain, principal, scope, session_id, limit)
+
     @app.get("/api/audit")
     def audit_list(principal=Depends(authenticate)):
         require(principal, "admin")

@@ -51,3 +51,20 @@ JSON/JSONL canonical export `tool_configs` tablosunu da içerir. Bu owner-only e
 ```
 
 Zamanlar UTC'ye normalize edilir. Tarih verilmezse güncel valid/known time kullanılır. ISO tarihi için timezone verilmezse UTC kabul edilir; dashboard yerel saat seçimini UTC'ye çevirir. Limit 1–100, sayfalama offset ile yapılır. Hatalar 403 (izin), 404 (yok) ve 422 (sözleşme) olarak ayrılır.
+
+## Session memory write preview
+
+With the local service running, the owner can inspect a specific session and scope:
+
+```sh
+python -m second_brain --data data session-writes --scope work --session-id SESSION_ID
+```
+
+The equivalent owner-only endpoint is `GET /api/session-writes?scope=work&session_id=SESSION_ID`.
+It lists only durable, conversation-linked memory edits with a matching source event.
+Unlinked writes, erased sources, other scopes, and records beyond the owner's clearance
+are not included. An empty result is not proof that nothing was written.
+The preview shows record IDs, operation, changed field names, and whether current history
+should be reviewed. It never returns memory values or instructions and never restores,
+hides, or deletes anything. The newest 50 entries are shown by default (maximum 100);
+incomplete results are flagged with `truncated`.
