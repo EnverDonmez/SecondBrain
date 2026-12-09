@@ -395,6 +395,31 @@ class Brain:
             component, method, model = typed
             return getattr(getattr(self, component), method)(model(**args), principal)
         if operation == "brain.prepare_context":
+            if args.get("exact_fact") is not None:
+                from .fact_recall import recall_fact
+                from .models import ExactFact
+
+                context_args = {key: value for key, value in args.items() if key != "exact_fact"}
+                request = ContextInput(**context_args)
+                if (
+                    not request.scope
+                    or not request.scope.strip()
+                    or request.automatic
+                    or request.known_state is not None
+                    or request.known_sections is not None
+                    or request.since is not None
+                    or request.until is not None
+                ):
+                    raise ValueError(
+                        "Exact fact recall requires a scope, without packet reuse or handoff bounds"
+                    )
+                return recall_fact(
+                    self,
+                    principal,
+                    request,
+                    ExactFact.model_validate(args["exact_fact"]),
+                )
+            args = {key: value for key, value in args.items() if key != "exact_fact"}
             packet = self._prepare_task_context(args, principal)
             if "capture" in principal.permissions:
                 from .receipts import Receipts

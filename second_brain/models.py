@@ -173,6 +173,16 @@ class RememberFact(StrictModel):
 ContextSection = Literal["records", "sources", "episodes", "handoffs", "skills", "tools"]
 
 
+class ExactFact(StrictModel):
+    subject: str = Field(min_length=1, max_length=200)
+    predicate: str = Field(min_length=1, max_length=200)
+
+    @field_validator("subject", "predicate", mode="before")
+    @classmethod
+    def trim_key(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
 class ContextInput(StrictModel):
     query: str = Field(default="Beynimi tara", max_length=2000)
     scope: str | None = None

@@ -7,7 +7,7 @@ import httpx
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from .models import MemoryInput, NavigateInput, ReadInput, RememberInput, SearchInput
+from .models import ExactFact, MemoryInput, NavigateInput, ReadInput, RememberInput, SearchInput
 from .assistant_contract import ASSISTANT_INSTRUCTIONS
 from .credentials import client_token
 from .tool_surface import CORE_TOOLS
@@ -143,7 +143,7 @@ def build_server():
 
     @expose(
         name="brain.prepare_context",
-        description="Read bounded memory for a task, or use 'Nerede kalmıştık?' for a handoff. Send known_state only while retaining the exact prior packet. For section reuse send known_sections={} first, then retained section_states. Check truncated, policy_context_complete and review_required.",
+        description="Read bounded memory for a task, or use 'Nerede kalmıştık?' for a handoff. Send known_state only while retaining the exact prior packet. For section reuse send known_sections={} first, then retained section_states. Check truncated, policy_context_complete and review_required. For one remembered value pass exact_fact={subject,predicate} with scope; honor abstain and never infer a missing fact.",
     )
     def prepare_context(
         query: str = "Beynimi tara",
@@ -157,6 +157,7 @@ def build_server():
         until: str | None = None,
         known_state: str | None = None,
         known_sections: dict[str, str] | None = None,
+        exact_fact: ExactFact | None = None,
     ) -> dict:
         return call(
             "brain.prepare_context",
@@ -172,6 +173,7 @@ def build_server():
                 "until": until,
                 "known_state": known_state,
                 "known_sections": known_sections,
+                **({"exact_fact": exact_fact.model_dump()} if exact_fact is not None else {}),
             },
         )
 

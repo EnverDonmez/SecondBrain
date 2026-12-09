@@ -44,3 +44,21 @@ Bağlam şeması 2: `truncated=true` eksik taşınan sonuç/kaynak/aday penceres
 Uzak Streamable HTTP/OAuth barındırması hazırlanmadı. ChatGPT web için yerel stdio erişimi varmış gibi gösterilmez. Güvenli uzak yayınlama ve hesap yetkileri ayrı kurulum gerektirir. İnternet tüneli açılmadı.
 
 Kaynak: [MCP transport standardı](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports), [resmi Python SDK](https://github.com/modelcontextprotocol/python-sdk).
+
+
+### Exact recall of one saved field
+
+Call `brain.prepare_context` with an explicit scope and exact canonical property:
+
+```json
+{"scope":"demo","exact_fact":{"subject":"Demo","predicate":"release code"}}
+```
+
+The response has `answer`, `abstain`, `reason` and `sources` (source event IDs).
+It only returns a saved, active, user-asserted fact, preference, decision or project
+state. No matching visible record, a visible dispute, or insufficient budget
+returns `answer: null` and no sources. It never uses similarity or an LLM to
+guess. Use `valid_at` and `known_at` for historical lookup. Exact recall is
+manual, read-only and independent of packet caching or handoff bounds.
+Use ordinary context for open-ended tasks, and do not treat a related hit as
+evidence for an exact fact. External assistant delivery remains advisory.

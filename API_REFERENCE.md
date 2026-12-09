@@ -68,3 +68,10 @@ The preview shows record IDs, operation, changed field names, and whether curren
 should be reviewed. It never returns memory values or instructions and never restores,
 hides, or deletes anything. The newest 50 entries are shown by default (maximum 100);
 incomplete results are flagged with `truncated`.
+
+
+`POST /api/action/brain.prepare_context` accepts an optional
+`exact_fact: {"subject": "...", "predicate": "..."}` and an explicit
+`scope`. This read-only mode returns a source-backed value or a structured
+abstention instead of a context packet. It honors `valid_at` and `known_at`.
+See [MCP reference](MCP_REFERENCE.md#exact-recall-of-one-saved-field).
