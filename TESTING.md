@@ -59,3 +59,39 @@ Opsiyonel engine testi model dosyası yoksa skip olur; bunun sonucu gerçek engi
 Windows sandbox, Python socketpair oluşturmayı engellediğinde HTTP testleri application koduna ulaşmadan bekledi. Aynı sentetik testler izinli loopback ortamında çalıştırıldı. İlk çekirdek testleri bir Windows SQLite connection kapanış hatası ve skill SQL placeholder hatası buldu; ikisi düzeltildi. İlk benchmark false-positive sorunu da saklanan önceki raporda görünür.
 
 Gerçek kullanıcı sohbeti, canlı Claude/Gemini/Cursor uygulaması, dış Graphiti servisi, Docker, Linux/macOS runtime, üretken LLM answer judge, SSD forensic erase, her noktada güç kesintisi ve çok kiracılı adversarial servis testi yapılmadı. CI tanımı eklemek CI'ın GitHub üzerinde çalıştığı anlamına gelmez.
+
+### Structured statement preview (experimental)
+
+This is an explicit local-owner CLI experiment, not an automatic merge path.
+Give the full proposed statement on stdin and identify its existing scope,
+subject, property, type and sensitivity. Example in PowerShell:
+
+    'Yedekleri 30 gün tutuyoruz.' | second-brain --data data statement-preview --scope atlas --subject Project --predicate backup.retention --memory-type PROJECT_STATE --sensitivity 1
+
+Use UTF-8 on stdin (PowerShell 7 pipes UTF-8 by default). The scope, subject
+and property must identify an existing direct-user statement; this command does
+not create a data directory, capture events, modify SQLite records or use a
+model. It uses the current property key and the local store owner's filesystem
+access, so it is not a remote or MCP tool. Output contains a verdict and
+reason, never stored statement text. Supported property families are
+database engine, exact backup retention, and directional report formats
+(report.export.format and report.import.format). Use --correction or
+--explicit-interval when the proposed statement changes a prior assertion or
+specifies an effective period; those previews always abstain.
+
+candidate_duplicate only means the typed values agree in this read snapshot;
+already_covered means the pre-existing equivalence rule also agrees.
+keep_separate means parsed values differ. abstain means insufficient evidence,
+unclear language, unsupported property or differing metadata. No verdict is
+an authorization to write. The feature does not participate in normal capture,
+nightly cleanup, or retrieval; its results are not automatically stored.
+
+In the supported-field regression set, the existing comparator catches 3 of
+28 equivalent pairs; the preview finds all 28 and proposes 0 of 48 hard
+negatives. This is a hand-written condition/grammar test, not a real-user
+accuracy estimate. On the retention and export subset of the prior synthetic
+pilot, the preview catches 6 of 12 equivalents with 0 of 44 wrong proposals.
+After extending the backup-object and explicit report-export grammars, the same
+pilot subset catches 12 of 12 equivalents, with 0 of 44 wrong proposals. This
+is a regression replay on known misses, not a new holdout or a reason to enable
+automatic merging.

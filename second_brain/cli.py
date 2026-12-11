@@ -32,6 +32,18 @@ def main():
     rotation.add_argument("--rollback-id", help="Offline emergency recovery; restores the previous key")
     hygiene = sub.add_parser("memory-review", help="Read the latest local memory hygiene report")
     hygiene.add_argument("--day", help="Preview a local day (YYYY-MM-DD), without writing a report")
+    statement_preview = sub.add_parser(
+        "statement-preview", help="Compare an explicit statement locally without writing"
+    )
+    statement_preview.add_argument("--scope", required=True)
+    statement_preview.add_argument("--subject", required=True)
+    statement_preview.add_argument("--predicate", required=True)
+    statement_preview.add_argument("--sensitivity", type=int, choices=range(4), required=True)
+    statement_preview.add_argument(
+        "--memory-type", required=True, choices=["USER_ASSERTED_FACT", "PROJECT_STATE", "DECISION"]
+    )
+    statement_preview.add_argument("--correction", action="store_true")
+    statement_preview.add_argument("--explicit-interval", action="store_true")
     sub.add_parser("model-install")
     sub.add_parser("speech-model-install")
     app_server = sub.add_parser("codex-capture")
@@ -113,6 +125,29 @@ def main():
             print(json.dumps(read_report(args.data, day), ensure_ascii=False))
         except (ValueError, OSError, sqlite3.Error):
             parser.error("Use YYYY-MM-DD and an existing SecondBrain data directory")
+    elif args.command == "statement-preview":
+        import sqlite3
+
+        from .statement_shadow import preview
+
+        value = sys.stdin.read(515).removesuffix("\n").removesuffix("\r")
+        if len(value) > 512 or "\n" in value or "\r" in value:
+            parser.error("Supply one statement of at most 512 characters on stdin")
+        try:
+            result = preview(
+                args.data,
+                scope=args.scope,
+                subject=args.subject,
+                predicate=args.predicate,
+                value=value,
+                sensitivity=args.sensitivity,
+                memory_type=args.memory_type,
+                correction=args.correction,
+                explicit_interval=args.explicit_interval,
+            )
+        except (ValueError, OSError, sqlite3.Error) as exc:
+            parser.error(f"Could not read statement preview: {exc}")
+        print(json.dumps(result, ensure_ascii=False))
     elif args.command == "start":
         from .service import ensure_service
 
