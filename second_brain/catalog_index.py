@@ -41,8 +41,11 @@ def episode_searchable(row):
     return text, index_text(normalize(text + " " + concepts)), metadata
 
 
-def project_episode(con, row):
-    con.execute("DELETE FROM episode_fts WHERE id=?", (row["id"],))
+def project_episode(con, row, fresh=False):
+    # episode_fts.id is UNINDEXED: this DELETE scans the whole index. A newly
+    # inserted event cannot have an index row yet, so ingestion skips it.
+    if not fresh:
+        con.execute("DELETE FROM episode_fts WHERE id=?", (row["id"],))
     if row["event_type"].startswith(("task.", "prevention.", "reliability.")):
         con.execute("DELETE FROM episode_index WHERE event_id=?", (row["id"],))
         return

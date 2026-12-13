@@ -84,7 +84,9 @@ class EventStore:
             audit(con, principal, "event.ingested", identity, {"source": event.source})
             from .catalog_index import project_episode
 
-            project_episode(con, con.execute("SELECT * FROM events WHERE id=?", (identity,)).fetchone())
+            project_episode(
+                con, con.execute("SELECT * FROM events WHERE id=?", (identity,)).fetchone(), fresh=True
+            )
             for aid in event.attachments:
                 con.execute("INSERT OR IGNORE INTO event_assets VALUES(?,?)", (identity, aid))
         return {"id": identity, "duplicate": False}

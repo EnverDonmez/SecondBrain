@@ -172,8 +172,16 @@ class Privacy:
         return [json.loads(line) for line in self.ledger.read_text("utf-8").splitlines() if line.strip()]
 
     def replay(self):
+        # The marker lives in the database: a restored older snapshot does not carry
+        # markers for later entries, so exactly those are applied again. Re-imports of
+        # applied entries are already refused by their tombstones at ingestion.
+        applied = {
+            row["key"].removeprefix("erasure.applied.")
+            for row in self.db.rows("SELECT key FROM settings WHERE key LIKE 'erasure.applied.%'")
+        }
         for entry in self.entries():
-            self.apply(entry)
+            if entry["id"] not in applied:
+                self.apply(entry)
 
     def apply(self, entry):
         tenant = entry["tenant"]
@@ -211,6 +219,18 @@ class Privacy:
                 changed = before != (len(mids), len(eids), len(logicals))
             memory_changed = False
             episode_changed = False
+            # Derived names that can lose their last reference in this erasure.
+            touched_names = sorted(
+                {
+                    name
+                    for row in con.execute(
+                        "SELECT subject,substr(value,1,200) AS value FROM memories "
+                        "WHERE tenant=? AND id IN (SELECT value FROM json_each(?))",
+                        (tenant, dumps(sorted(mids))),
+                    )
+                    for name in (row["subject"], row["value"])
+                }
+            )
             for mid in mids:
                 memory_changed |= bool(
                     con.execute("SELECT 1 FROM memory_fts WHERE id=? LIMIT 1", (mid,)).fetchone()
@@ -258,9 +278,13 @@ class Privacy:
                 if any(identity in serialized for identity in aids | eids | mids):
                     con.execute("DELETE FROM jobs WHERE id=?", (job["id"],))
             # Remove orphan derived names while preserving unrelated identity aliases on replay.
+            # Limited to touched names: the unrestricted form compared every entity with
+            # every memory (substr() cannot use an index) on each ledger entry.
             con.execute(
-                "DELETE FROM entities WHERE tenant=? AND NOT EXISTS (SELECT 1 FROM memories m WHERE m.tenant=entities.tenant AND (m.subject=entities.name OR substr(m.value,1,200)=entities.name))",
-                (tenant,),
+                "DELETE FROM entities WHERE tenant=? AND name IN (SELECT value FROM json_each(?)) "
+                "AND NOT EXISTS (SELECT 1 FROM memories m WHERE m.tenant=entities.tenant "
+                "AND (m.subject=entities.name OR substr(m.value,1,200)=entities.name))",
+                (tenant, dumps(touched_names)),
             )
             con.execute(
                 "DELETE FROM identity_aliases WHERE tenant=? AND NOT EXISTS ("
@@ -282,6 +306,10 @@ class Privacy:
                         "INSERT OR IGNORE INTO tombstones VALUES(?,?,?,?,?)",
                         (tid, tenant, kind, target, entry["created_at"]),
                     )
+            con.execute(
+                "INSERT OR REPLACE INTO settings VALUES(?,?)",
+                ("erasure.applied." + entry["id"], entry["created_at"]),
+            )
             if memory_changed or episode_changed:
                 from .fts_storage import purge_deleted_terms
 

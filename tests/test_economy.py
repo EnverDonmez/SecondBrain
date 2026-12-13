@@ -8,6 +8,9 @@ from second_brain.api import create_app
 from second_brain.db import Database, dumps
 from second_brain.models import OWNER, EventInput, MemoryInput, Principal, SearchInput
 from second_brain.security import Denied, create_token
+import second_brain
+
+MIGRATIONS = len(list((Path(second_brain.__file__).parent / "migrations").glob("*.sql")))
 
 
 def agent(**updates):
@@ -225,11 +228,11 @@ def test_version_four_migration_rebuilds_graph_and_vocabulary(tmp_path, brain, m
         con.execute("PRAGMA user_version=4")
         con.commit()
     db = Database(root)
-    assert db.one("PRAGMA user_version")["user_version"] == 12
+    assert db.one("PRAGMA user_version")["user_version"] == MIGRATIONS
     assert db.one("SELECT 1 FROM memory_nodes WHERE memory_id=?", (existing["id"],))
     assert db.one("SELECT 1 FROM memory_fts WHERE memory_fts MATCH 'sbconceptanswer'")
     db.migrate()
-    assert db.one("SELECT COUNT(*) n FROM migrations")["n"] == 8
+    assert db.one("SELECT COUNT(*) n FROM migrations")["n"] == MIGRATIONS - 4
 
 
 def test_portable_instructions_and_manual_json_http(tmp_path):
