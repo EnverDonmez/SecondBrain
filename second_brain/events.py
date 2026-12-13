@@ -116,7 +116,8 @@ class EventStore:
             sql += " AND scope=?"
             args += [scope]
         sql += " ORDER BY occurred_at DESC,id LIMIT ? OFFSET ?"
-        rows = self.db.rows(sql, (*args, min(limit, 1000), max(offset, 0)))
+        # SQLite treats a negative LIMIT as "no limit".
+        rows = self.db.rows(sql, (*args, max(1, min(int(limit), 1000)), max(int(offset), 0)))
         for row in rows:
             for field in ("payload", "metadata", "attachments"):
                 row[field] = json.loads(row[field])

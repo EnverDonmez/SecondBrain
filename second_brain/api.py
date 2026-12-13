@@ -305,9 +305,11 @@ def create_app(root=None, run_worker=True):
         recent = [t for t in attempts.get(address, []) if current - t < 60]
         if len(recent) >= 10:
             raise Denied("Too many login attempts; retry in one minute")
-        attempts[address] = recent + [current]
         token = body.token
         if not secrets.compare_digest(hashlib.sha256(token.encode()).hexdigest(), owner_hash):
+            # Only failures count: every local client shares 127.0.0.1, so counting
+            # successful logins let ordinary use lock the owner out.
+            attempts[address] = recent + [current]
             raise Denied("Invalid owner key")
         session = secrets.token_urlsafe(32)
         expires_in = 30 * 24 * 3600 if body.remember else 24 * 3600
