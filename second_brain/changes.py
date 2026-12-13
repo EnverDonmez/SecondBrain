@@ -51,7 +51,20 @@ def preflight(brain, request, principal, validate_target=False):
         raise Denied("Changes cannot cross the source scope or lower its sensitivity")
     if risks(request.source_text) or risks(change.instruction):
         raise Denied("Quarantined source cannot authorize memory changes")
+    if (
+        row["memory_type"] == "POLICY"
+        and row["predicate"].startswith("executable_rule:")
+        and change.operation != "organize"
+        and principal.role != "owner"
+    ):
+        # Executable reliability rules gate runs; prevention activation already
+        # requires the owner, so the conversation path must not bypass it.
+        raise Denied("Executable reliability rules are approved or hidden only through owner review")
     if change.operation == "organize":
+        if request.sensitivity != row["sensitivity"]:
+            # Topics from a more sensitive conversation would become readable at the
+            # target's lower level and enter its search text.
+            raise Denied("Organization source must have the same sensitivity as the record")
         if change.instruction not in request.source_text or request.actor not in {"user", "assistant"}:
             raise Denied("Organization needs a matching user or assistant source explanation")
         if validate_target and (row["known_to"] is not None or row["status"] == "rejected"):
@@ -129,6 +142,7 @@ def apply_change(brain, request, principal, source_id):
             else:
                 if row["status"] != "active" or row["known_to"] is not None:
                     raise Denied("Only a current active record can be hidden; history is retained")
+                brain.memory.require_family(con, row, principal)
                 con.execute(
                     "UPDATE memories SET known_to=? WHERE tenant=? AND logical_id=? AND known_to IS NULL",
                     (now(), principal.tenant, row["logical_id"]),
