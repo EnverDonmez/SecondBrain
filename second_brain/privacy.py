@@ -180,8 +180,9 @@ class Privacy:
             for row in self.db.rows("SELECT key FROM settings WHERE key LIKE 'erasure.applied.%'")
         }
         for entry in self.entries():
-            if entry["id"] not in applied:
-                self.apply(entry)
+            if entry["id"] in applied:
+                continue
+            self.apply(entry)
 
     def apply(self, entry):
         tenant = entry["tenant"]
