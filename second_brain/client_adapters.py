@@ -135,7 +135,9 @@ def _lifecycle(brain, request: Lifecycle, principal):
         "client_version": request.client_version,
         "memory_call_received": context is not None,
         "context_retrieved": context is not None,
-        "context_returned": context is not None,
+        # PostCompact refreshes server state but Codex accepts no context there
+        # (render_hook_response returns {}), so nothing is returned to the client.
+        "context_returned": context is not None and request.event != "PostCompact",
         "client_consumption_verified": False,
         "integration_level": "L3-request-observed",
         "mode": "advisory",

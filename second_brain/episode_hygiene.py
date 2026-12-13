@@ -289,6 +289,10 @@ def worker(db, stop):
             progressed, _ = _step(db)
         except (OSError, ValueError, sqlite3.Error):
             logging.getLogger(__name__).warning("Local episode-hygiene report was not generated")
+        except Exception:
+            # Any other error (e.g. a malformed settings value) used to end the thread
+            # silently; the report then never ran again until a restart.
+            logging.getLogger(__name__).exception("Episode-hygiene step failed; retrying later")
         stop.wait(2 if progressed else 300)
 
 
