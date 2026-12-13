@@ -5,6 +5,7 @@ import json
 import os
 import secrets
 import zipfile
+from datetime import datetime
 
 import pytest
 
@@ -98,5 +99,10 @@ def test_backups_left_by_an_interrupted_forget_are_removed_on_restart(tmp_path):
     with brain.privacy.ledger.open("a", encoding="utf-8") as stream:
         stream.write(json.dumps(entry) + "\n")
     brain.privacy.apply(entry)
+    fresh = brain.backups.create("synthetic-test-passphrase", OWNER)
+    after = datetime.fromisoformat(entry["created_at"]).timestamp() + 60
+    os.utime(brain.backups.path(fresh["id"]), (after, after))
+
     Brain(root)
     assert not brain.backups.path(stale["id"]).exists()
+    assert brain.backups.path(fresh["id"]).exists()

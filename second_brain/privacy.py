@@ -188,15 +188,22 @@ class Privacy:
         return [json.loads(line) for line in self.ledger.read_text("utf-8").splitlines() if line.strip()]
 
     def replay(self):
-        entries = self.entries()
-        for entry in entries:
+        for entry in self.entries():
             self.apply(entry)
-        if entries:
-            # forget() removes managed backups after the database delete. If the
-            # process stopped in between, backups older than the last erasure would
-            # still hold the forgotten content.
-            latest = max(datetime.fromisoformat(entry["created_at"]) for entry in entries).timestamp()
-            for path in (self.db.root / "backups").glob("*.sbbackup"):
+        self._remove_stale_backups()
+
+    def _remove_stale_backups(self):
+        # A database erasure may have completed just before forget() was
+        # interrupted. All ledger entries count, even those skipped on replay.
+        backups = list((self.db.root / "backups").glob("*.sbbackup"))
+        if not backups:
+            return
+        latest = max(
+            (datetime.fromisoformat(entry["created_at"]).timestamp() for entry in self.entries()),
+            default=None,
+        )
+        if latest is not None:
+            for path in backups:
                 if path.stat().st_mtime < latest:
                     path.unlink()
 
