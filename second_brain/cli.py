@@ -253,6 +253,14 @@ def main():
                 return
             parser.error("SB_TOKEN must contain a restricted API token")
         port = int(os.environ.get("SB_PORT", "8765"))
+        from .service import service_health
+
+        # service_health refuses ports that do not answer as this application.
+        if service_health(port) is None:
+            if args.command == "hook" and args.context_only:
+                print("{}")
+                return
+            parser.error("The local SecondBrain service is not running")
         with httpx.Client(
             base_url=f"http://127.0.0.1:{port}",
             headers={"Authorization": "Bearer " + token},
