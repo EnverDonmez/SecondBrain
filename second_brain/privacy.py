@@ -1,6 +1,7 @@
 import json
 import os
 import secrets
+from datetime import datetime
 from typing import Callable
 
 from .db import dumps
@@ -73,13 +74,28 @@ class Privacy:
             "tenant": principal.tenant,
         }
 
-    def preview(self, identity, principal):
+    def scope_of(self, identity, principal):
+        """Closure plus the source-key/hash expansion that apply() performs."""
         closure = self.closure(identity, principal)
+        entry = {"id": "preview", "created_at": now(), **closure}
+        with self.db.lock, self.db.connect() as con:
+            eids, mids, aids = self.expand(con, entry)
+            # The expansion can reach events in other scopes through a shared source
+            # key; erasing them needs the same delete permission as the closure.
+            for row in con.execute(
+                "SELECT scope,sensitivity FROM events WHERE tenant=? AND id IN (SELECT value FROM json_each(?))",
+                (principal.tenant, dumps(sorted(eids))),
+            ):
+                require(principal, "delete", row["scope"], row["sensitivity"])
+        return closure, {"memories": mids, "events": eids, "assets": aids}
+
+    def preview(self, identity, principal):
+        _, erased = self.scope_of(identity, principal)
         return {
             "memory_id": identity,
-            "memories": len(closure["memories"]),
-            "events": len(closure["events"]),
-            "assets": len(closure["assets"]),
+            "memories": len(erased["memories"]),
+            "events": len(erased["events"]),
+            "assets": len(erased["assets"]),
             "managed_backups_invalidated": len(list((self.db.root / "backups").glob("*.sbbackup"))),
             "warning": "Shared evidence and complete original export archives are erased as a unit; related memories are included. Copies outside this application's data directory cannot be erased.",
         }
@@ -136,7 +152,7 @@ class Privacy:
     def forget(self, identity, principal):
         require(principal, "delete")
         with self.db.lock:
-            closure = self.closure(identity, principal)
+            closure, erased = self.scope_of(identity, principal)
             entry = {"id": secrets.token_hex(16), "created_at": now(), **closure}
             # Write-ahead erasure log survives an interrupted database transaction and old restores.
             with self.ledger.open("a", encoding="utf-8") as stream:
@@ -161,7 +177,7 @@ class Privacy:
                 con.execute("VACUUM")
         return {
             "forgotten": identity,
-            "counts": {k: len(closure[k]) for k in ("memories", "events", "assets")},
+            "counts": {k: len(erased[k]) for k in ("memories", "events", "assets")},
             "invalidated_backups": removed_backups,
             "external_copies": "unmanaged",
         }
@@ -172,43 +188,58 @@ class Privacy:
         return [json.loads(line) for line in self.ledger.read_text("utf-8").splitlines() if line.strip()]
 
     def replay(self):
-        for entry in self.entries():
+        entries = self.entries()
+        for entry in entries:
             self.apply(entry)
+        if entries:
+            # forget() removes managed backups after the database delete. If the
+            # process stopped in between, backups older than the last erasure would
+            # still hold the forgotten content.
+            latest = max(datetime.fromisoformat(entry["created_at"]) for entry in entries).timestamp()
+            for path in (self.db.root / "backups").glob("*.sbbackup"):
+                if path.stat().st_mtime < latest:
+                    path.unlink()
+
+    def expand(self, con, entry):
+        """The exact sets apply() erases; preview and forget use the same expansion."""
+        tenant = entry["tenant"]
+        eids, mids, aids = set(entry["events"]), set(entry["memories"]), set(entry["assets"])
+        # Also match event/asset hashes: identities from a re-imported snapshot may differ.
+        for row in con.execute(
+            "SELECT id,content_hash,source,source_id FROM events WHERE tenant=?", (tenant,)
+        ):
+            if row["content_hash"] in entry["event_hashes"] or source_identity(
+                row["source"], row["source_id"]
+            ) in entry.get("source_keys", []):
+                eids.add(row["id"])
+        for row in con.execute("SELECT id,hash FROM assets WHERE tenant=?", (tenant,)):
+            if row["hash"] in entry["asset_hashes"]:
+                aids.add(row["id"])
+        memories = con.execute(
+            "SELECT id,logical_id,source_event_ids FROM memories WHERE tenant=?", (tenant,)
+        ).fetchall()
+        support = self.receipts(tenant)
+        clips = self.clip_links(tenant) + self.reliability_links(tenant)
+        logicals: set[str] = set()
+        changed = True
+        while changed:
+            before = (len(mids), len(eids), len(logicals))
+            for clip, excerpt in clips:
+                if clip in eids or excerpt in eids:
+                    eids.update((clip, excerpt))
+            for row in memories:
+                sources = set(json.loads(row["source_event_ids"])) | support.get(row["id"], set())
+                if row["id"] in mids or row["logical_id"] in logicals or sources & eids:
+                    mids.add(row["id"])
+                    logicals.add(row["logical_id"])
+                    eids.update(sources)
+            changed = before != (len(mids), len(eids), len(logicals))
+        return eids, mids, aids
 
     def apply(self, entry):
         tenant = entry["tenant"]
-        eids, mids, aids = set(entry["events"]), set(entry["memories"]), set(entry["assets"])
         with self.db.transaction() as con:
-            # Also match event/asset hashes: identities from a re-imported snapshot may differ.
-            for row in con.execute(
-                "SELECT id,content_hash,source,source_id FROM events WHERE tenant=?", (tenant,)
-            ):
-                if row["content_hash"] in entry["event_hashes"] or source_identity(
-                    row["source"], row["source_id"]
-                ) in entry.get("source_keys", []):
-                    eids.add(row["id"])
-            for row in con.execute("SELECT id,hash FROM assets WHERE tenant=?", (tenant,)):
-                if row["hash"] in entry["asset_hashes"]:
-                    aids.add(row["id"])
-            memories = con.execute(
-                "SELECT id,logical_id,source_event_ids FROM memories WHERE tenant=?", (tenant,)
-            ).fetchall()
-            support = self.receipts(tenant)
-            clips = self.clip_links(tenant) + self.reliability_links(tenant)
-            logicals: set[str] = set()
-            changed = True
-            while changed:
-                before = (len(mids), len(eids), len(logicals))
-                for clip, excerpt in clips:
-                    if clip in eids or excerpt in eids:
-                        eids.update((clip, excerpt))
-                for row in memories:
-                    sources = set(json.loads(row["source_event_ids"])) | support.get(row["id"], set())
-                    if row["id"] in mids or row["logical_id"] in logicals or sources & eids:
-                        mids.add(row["id"])
-                        logicals.add(row["logical_id"])
-                        eids.update(sources)
-                changed = before != (len(mids), len(eids), len(logicals))
+            eids, mids, aids = self.expand(con, entry)
             memory_changed = False
             episode_changed = False
             for mid in mids:
