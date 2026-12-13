@@ -1,5 +1,7 @@
 # MCP
 
+**Kayıt bütünlüğü.** `brain.remember` bir istekteki kaynağı, kayıtları, sürüm değişikliklerini ve varsa gelen kutusu makbuzunu birlikte kaydeder. Yazma sırasında bir adım başarısız olursa tüm değişiklikler geri alınır. Örneğin ilk bilgi bir kaydı güncellerken ikinci bilgi aynı kaydın eski sürümüne bağlanıyorsa istek reddedilir ve önceki sürüm güncel kalır. Bağlantıyı düzelterek isteği yeniden gönderebilirsin. Başarılı yanıtta `approval_required=true` olması, bazı kayıtların inceleme beklediğini gösterir.
+
 **Oturum devri.** Anlamlı iş sonunda `brain.remember(request={actor:"assistant",scope,source_text,conversation_id,checkpoint,facts:[]})` ile kaynaklı devir kartı kaydedilir. `brain.prepare_context(query="Nerede kalmıştık?",scope=...)` son görünür kartı `handoffs` altında getirir. `brain.read(request={kind:"event",id,section:"checkpoint"})` özetin tamamını bütçeli okur. Özet `client_summary` olarak işaretlenir.
 
 **Gelen kutusu.** `brain.navigate(request={branch:"inbox",scope})` bekleyen link, metin ve dosya kartlarını getirir. `brain.read(request={kind:"event",id})` seçili kaynağı okur. Dosya `import_state=done` olduğunda `navigate` çağrısında `key=clip_id` ile çıkarılan kaynakları listele. `brain.remember` çağrısına `clip_id` ekleyerek kaynaklı adayları veya `facts=[]` ile incelenmiş boş sonucu kaydet. Aynı gönderimin tekrarı `clip_duplicate=true` döner.
