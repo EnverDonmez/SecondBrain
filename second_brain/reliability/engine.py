@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 from ..models import EventInput
 from ..security import require, audit
-from .models import ModelAdapter, ModelRequest, invoke, preflight
+from .models import UNVERIFIED_CLIENT_VERSION, ModelAdapter, ModelRequest, invoke, preflight
 from .policies import Policies, compile_context, conflicts, context_is_current
 from .schema import Blocked, Product, RunResult, Status, Task
 from .validation import Validators
@@ -91,8 +91,13 @@ class ReliabilityEngine:
                 raise Blocked("tool_not_allowed")
             if any(p.external_side_effect for p in processors):
                 raise Blocked("external_side_effect_not_supported")
+            # A client-submitted output has no verified model: model-scoped rules must
+            # block (model_scope_unknown) instead of being skipped as "another model".
+            model_name = (
+                None if getattr(adapter, "version", None) == UNVERIFIED_CLIENT_VERSION else adapter.name
+            )
             with self.brain.db.lock:
-                selected = self.policies.active(task, principal, model_name=adapter.name)
+                selected = self.policies.active(task, principal, model_name=model_name)
                 task = task.model_copy(
                     update={
                         "sensitivity": max([task.sensitivity, *(row["sensitivity"] for row, _ in selected)])
@@ -120,8 +125,13 @@ class ReliabilityEngine:
             hard_checks = sum(len(rule.checks) for _, rule in selected if rule.priority in {"P0", "P1"})
             if task.level in {"B", "C", "D"} and not hard_checks:
                 raise Blocked("validation_required")
+            # Only P0/P1 checks block delivery, so a source check in a P2/P3 rule could
+            # fail or stay UNVERIFIED while the output was still delivered.
             if task.level == "B" and not any(
-                check.validator == "source_support" for _, rule in selected for check in rule.checks
+                check.validator == "source_support"
+                for _, rule in selected
+                if rule.priority in {"P0", "P1"}
+                for check in rule.checks
             ):
                 raise Blocked("source_validation_required")
             for attempt in range(task.max_corrections + 1):
@@ -170,7 +180,7 @@ class ReliabilityEngine:
                     raise Blocked("artifact_required")
                 if not failed:
                     with self.brain.db.lock:
-                        current = self.policies.active(task, principal, model_name=adapter.name)
+                        current = self.policies.active(task, principal, model_name=model_name)
                         if not context_is_current(self.brain, task, principal, context):
                             raise Blocked("evidence_changed_during_execution")
                         if [(r["id"], r["value"]) for r, _ in current] != [

@@ -4,6 +4,7 @@ import hashlib
 import json
 import marshal
 import secrets
+import types
 from typing import Literal
 
 from pydantic import Field
@@ -41,11 +42,39 @@ class Proposal(StrictModel):
     regression_id: str = Field(min_length=1, max_length=200)
 
 
+def _portable(code):
+    """Code object without file path and line positions, nested code included."""
+    consts = tuple(_portable(c) if isinstance(c, types.CodeType) else c for c in code.co_consts)
+    return code.replace(co_filename="", co_firstlineno=1, co_linetable=b"", co_consts=consts)
+
+
+def _behaviour(fn, seen=None):
+    # The digest follows what a validator executes: its own code and the module
+    # functions it calls (e.g. a shared JSON parser), but not where the file lives
+    # or on which line the function starts. marshal(fn.__code__) changed when the
+    # checkout moved or a line was added above, and missed helper changes.
+    seen = set() if seen is None else seen
+    code = getattr(fn, "__code__", None)
+    if code is None or id(code) in seen:
+        return []
+    seen.add(id(code))
+    parts = [hashlib.sha256(marshal.dumps(_portable(code))).hexdigest()]
+    names = set(code.co_names)
+    for nested in code.co_consts:
+        if isinstance(nested, types.CodeType):
+            names |= set(nested.co_names)
+    for name in sorted(names):
+        helper = getattr(fn, "__globals__", {}).get(name)
+        if isinstance(helper, types.FunctionType) and helper.__module__.startswith("second_brain"):
+            parts += [name, *_behaviour(helper, seen)]
+    return parts
+
+
 def registry_digest(validators):
     return hashlib.sha256(
         dumps(
             {
-                name: hashlib.sha256(marshal.dumps(fn.__code__)).hexdigest()
+                name: hashlib.sha256(dumps(_behaviour(fn)).encode()).hexdigest()
                 for name, fn in sorted(validators.registry.items())
             }
         ).encode()
