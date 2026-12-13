@@ -34,10 +34,16 @@ def normalize(text: str) -> str:
 
 
 def risks(text: str) -> list[str]:
-    normalized = normalize(text)
+    # Turkish folding maps "I" to dotless "ı", which hides English phrases written
+    # in capitals ("IGNORE" -> "ıgnore"). Search both the Turkish and the
+    # language-neutral folding.
+    neutral = "".join(
+        c for c in unicodedata.normalize("NFKD", text.casefold()) if not unicodedata.combining(c)
+    )
+    normalized = normalize(text) + "\n" + neutral
     found = []
     if re.search(
-        r"(?i)(sk-[a-z0-9_-]{16,}|AKIA[A-Z0-9]{16}|-----BEGIN .*PRIVATE KEY|(?:api[_ -]?key|password|sifre|token)\s*[:=]\s*\S{8,})",
+        r"(?i)(sk-[a-z0-9_-]{16,}|AKIA[A-Z0-9]{16}|-----BEGIN .*PRIVATE KEY|(?:api[_ -]?key|password|passwd|[sş]ifre(?:m|si|miz)?|parola(?:m|s[ıi]|m[ıi]z)?|token)\s*[:=]\s*\S{8,})",
         text,
     ):
         found.append("possible_secret")

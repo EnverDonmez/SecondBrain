@@ -49,7 +49,11 @@ def preflight(brain, request, principal, validate_target=False):
         require(principal, permission, row["scope"], row["sensitivity"])
     if row["scope"] != request.scope or row["sensitivity"] > request.sensitivity:
         raise Denied("Changes cannot cross the source scope or lower its sensitivity")
-    if risks(request.source_text) or risks(change.instruction):
+    if (
+        risks(request.source_text)
+        or risks(change.instruction)
+        or any(risks(topic) for topic in change.topics or [])
+    ):
         raise Denied("Quarantined source cannot authorize memory changes")
     if change.operation == "organize":
         if change.instruction not in request.source_text or request.actor not in {"user", "assistant"}:
