@@ -1,9 +1,8 @@
 from typing import Protocol
 import importlib.util
-import os
-from pathlib import Path
 
 from .models import SearchInput
+from .providers import model_root
 from .security import require
 
 
@@ -60,9 +59,9 @@ class CanonicalAdapter:
 
 
 def engine_status(core):
-    vector_ready = (
-        Path(os.environ.get("SB_MODEL_DIR", str(core.db.root / "models"))) / "ready.json"
-    ).exists() and importlib.util.find_spec("fastembed") is not None
+    vector_ready = (model_root(core.db.root) / "ready.json").exists() and importlib.util.find_spec(
+        "fastembed"
+    ) is not None
     return [
         {
             "name": "Economy · indexed knowledge graph",
