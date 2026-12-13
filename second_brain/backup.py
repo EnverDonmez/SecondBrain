@@ -15,6 +15,17 @@ from .db import dumps
 from .importers import safe_zip
 from .models import now
 from .security import Denied, audit, require
+from .vault import write_private
+
+# Backups hold the whole database and every encrypted asset, so the import budget
+# (2000 members, 100 MiB each, 300 MiB total) is too small for them. One budget is
+# used both when a backup is created and when it is opened, so every backup that
+# is created can also be restored.
+BACKUP_LIMITS = {"max_entries": 200_000, "max_file": 2 * 1024**3, "max_expanded": 8 * 1024**3}
+
+
+def supported_schema():
+    return len(list((Path(__file__).parent / "migrations").glob("*.sql")))
 
 
 def password_key(password, salt):
@@ -73,6 +84,12 @@ class BackupManager:
                 )
                 for asset in core.db.rows("SELECT id FROM assets"):
                     archive.write(core.vault.path(asset["id"]), "assets/" + asset["id"] + ".enc")
+            try:
+                safe_zip(content.getvalue(), **BACKUP_LIMITS).close()
+            except Denied as exc:
+                raise ValueError(
+                    "This data directory exceeds the backup size limits; the backup could not be restored"
+                ) from exc
             salt, nonce, identity = secrets.token_bytes(16), secrets.token_bytes(12), secrets.token_hex(16)
             encrypted = AESGCM(password_key(password, salt)).encrypt(
                 nonce, content.getvalue(), b"SecondBrainBackup-v1"
@@ -92,7 +109,7 @@ class BackupManager:
             )
         except Exception as exc:
             raise ValueError("Backup password or authentication check failed") from exc
-        archive = safe_zip(plaintext)
+        archive = safe_zip(plaintext, **BACKUP_LIMITS)
         allowed = {"brain.sqlite3", "master.key", "manifest.json", "deletions.jsonl"}
         for name in archive.namelist():
             if name not in allowed and not (
@@ -116,6 +133,12 @@ class BackupManager:
                 with closing(sqlite3.connect(path)) as con:
                     if con.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
                         raise ValueError("Snapshot database is corrupt")
+                    # Checked before any live file is replaced: migrate() refuses newer
+                    # schemas only after the swap, leaving a data directory that cannot start.
+                    if con.execute("PRAGMA user_version").fetchone()[0] > supported_schema():
+                        raise ValueError(
+                            "This backup was created by a newer SecondBrain version; upgrade before restoring"
+                        )
                     count = con.execute("SELECT COUNT(*) FROM memories").fetchone()[0]
                     for aid, digest in con.execute("SELECT id,hash FROM assets"):
                         import hashlib
@@ -148,7 +171,7 @@ class BackupManager:
                 entries[entry["id"]] = entry
             # Durable restore journal supports recovery if the process stops mid-swap.
             stage = core.db.root / "restore-stage"
-            stage.mkdir(exist_ok=True)
+            stage.mkdir(mode=0o700, exist_ok=True)
             for name in archive.namelist():
                 if name in {"manifest.json", "deletions.jsonl"}:
                     continue
@@ -159,6 +182,8 @@ class BackupManager:
                     from .vault import protect_key
 
                     content = protect_key(content)
+                    write_private(path, content)
+                    continue
                 path.write_bytes(content)
             (stage / "deletions.jsonl").write_text(
                 "".join(dumps(e) + "\n" for e in entries.values()), encoding="utf-8"
@@ -187,6 +212,9 @@ class BackupManager:
             (Path(root) / name).unlink(missing_ok=True)
         for name in ("brain.sqlite3", "master.key", "deletions.jsonl"):
             destination = Path(root) / name
+            if name == "master.key":
+                write_private(destination, (stage / name).read_bytes())
+                continue
             temporary = destination.with_suffix(destination.suffix + ".restore")
             temporary.write_bytes((stage / name).read_bytes())
             os.replace(temporary, destination)

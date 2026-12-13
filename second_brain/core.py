@@ -53,7 +53,7 @@ TYPED_OPERATIONS = {
 class Brain:
     def __init__(self, root="data"):
         root = Path(root).resolve()
-        root.mkdir(parents=True, exist_ok=True)
+        root.mkdir(mode=0o700, parents=True, exist_ok=True)
         BackupManager.finish_restore(root)
         self.db = Database(root)
         self.work_lock = threading.RLock()

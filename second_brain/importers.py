@@ -38,10 +38,10 @@ TEXT_TYPES = {
 }
 
 
-def safe_zip(content):
+def safe_zip(content, *, max_entries=2000, max_file=MAX_FILE, max_expanded=MAX_EXPANDED):
     archive = zipfile.ZipFile(io.BytesIO(content))
     entries = archive.infolist()
-    if len(entries) > 2000 or sum(e.file_size for e in entries) > MAX_EXPANDED:
+    if len(entries) > max_entries or sum(e.file_size for e in entries) > max_expanded:
         raise Denied("Archive exceeds extraction budget")
     for entry in entries:
         path = PurePosixPath(entry.filename.replace("\\", "/"))
@@ -52,7 +52,7 @@ def safe_zip(content):
             or stat.S_ISLNK(entry.external_attr >> 16)
         ):
             raise Denied("Unsafe archive path or symbolic link")
-        if entry.file_size > MAX_FILE or entry.file_size / max(entry.compress_size, 1) > 1000:
+        if entry.file_size > max_file or entry.file_size / max(entry.compress_size, 1) > 1000:
             raise Denied("Archive entry exceeds size/ratio limits")
     return archive
 
