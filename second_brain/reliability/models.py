@@ -65,6 +65,10 @@ def invoke(adapter: ModelAdapter, request: ModelRequest) -> ModelResponse:
     return ModelResponse.model_validate(adapter.generate(request))
 
 
+# Output submitted by an external client: the producing model is not known.
+UNVERIFIED_CLIENT_VERSION = "unverified-client-output"
+
+
 class ScriptedAdapter:
     """Offline test double. Names never establish a live provider integration."""
 
