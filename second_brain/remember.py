@@ -14,9 +14,9 @@ def remember(brain, request: RememberInput, principal):
     require(principal, "read", request.scope, request.sensitivity)
     if request.actor != "user" and any(fact.memory_type in USER_AUTHORITY_TYPES for fact in request.facts):
         raise Denied("User assertions require a verbatim user source; label model conclusions as inferences")
-    # Validate the complete batch before persisting any evidence. Only this local
-    # API process writes; the database lock also protects against owner erasure.
-    with brain.db.lock:
+    # A correction can invalidate a later fact's link after preflight. Publish
+    # the source, changes, projections and receipts together or not at all.
+    with brain.db.transaction() as con:
         clip_hash = None
         captured_evidence = None
         if request.clip_id:
@@ -133,13 +133,16 @@ def remember(brain, request: RememberInput, principal):
                     row = brain.memory.accept_user_statement(row["id"], principal)
             records.append(row)
         if request.clip_id:
-            with brain.db.transaction() as con:
-                con.execute(
-                    "INSERT INTO clip_receipts(clip_id,request_hash,source_event_id) VALUES(?,?,?)",
-                    (request.clip_id, clip_hash, source["id"] if candidates else None),
-                )
-                # Publishing an imported file changes the visible source packet.
-                con.execute("UPDATE events SET metadata=metadata WHERE id=?", (request.clip_id,))
+            con.execute(
+                "INSERT INTO clip_receipts(clip_id,request_hash,source_event_id) VALUES(?,?,?)",
+                (request.clip_id, clip_hash, source["id"] if candidates else None),
+            )
+            # Publishing an imported file changes the visible source packet.
+            con.execute("UPDATE events SET metadata=metadata WHERE id=?", (request.clip_id,))
+        return _result(con, request, source, records, change_result)
+
+
+def _result(con, request, source, records, change_result):
     return {
         **({"clip_processed": True, "clip_duplicate": False} if request.clip_id else {}),
         **({"change": change_result} if change_result else {}),
@@ -167,7 +170,7 @@ def remember(brain, request: RememberInput, principal):
             if row["status"] != "active"
         ],
         "additional_model_calls": 0,
-        "source_searchable": not brain.db.one(
+        "source_searchable": not con.execute(
             "SELECT quarantined FROM episode_index WHERE event_id=?", (source["id"],)
-        )["quarantined"],
+        ).fetchone()["quarantined"],
     }

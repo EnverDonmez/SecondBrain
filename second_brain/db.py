@@ -18,10 +18,22 @@ class Database:
         self.root.mkdir(parents=True, exist_ok=True)
         self.path = self.root / "brain.sqlite3"
         self.lock = threading.RLock()
+        self._local = threading.local()
         self.migrate()
+
+    def _require_active_writer(self):
+        if self._local.aborted or not self._local.writer.in_transaction:
+            raise sqlite3.OperationalError("The outer transaction was aborted")
 
     @contextmanager
     def connect(self):
+        # Synchronous helpers must see this thread's uncommitted writes. Only
+        # the outer context owns the connection and may close it.
+        writer = getattr(self._local, "writer", None)
+        if writer is not None:
+            self._require_active_writer()
+            yield writer
+            return
         con = sqlite3.connect(self.path, timeout=30)
         con.row_factory = sqlite3.Row
         con.execute("PRAGMA foreign_keys=ON")
@@ -35,13 +47,35 @@ class Database:
     @contextmanager
     def transaction(self):
         with self.lock, self.connect() as con:
+            if con.in_transaction:
+                # SQLite resolves repeated savepoint names innermost first.
+                con.execute("SAVEPOINT nested_write")
+                try:
+                    yield con
+                except BaseException:
+                    if con.in_transaction:
+                        con.execute("ROLLBACK TO nested_write")
+                    raise
+                finally:
+                    if con.in_transaction:
+                        con.execute("RELEASE nested_write")
+                    else:
+                        # Some SQLite errors roll back the entire transaction.
+                        # Even if caught, subsequent writes must not commit alone.
+                        self._local.aborted = True
+                return
             con.execute("BEGIN IMMEDIATE")
+            self._local.writer = con
+            self._local.aborted = False
             try:
                 yield con
+                self._require_active_writer()
                 con.commit()
             except BaseException:
                 con.rollback()
                 raise
+            finally:
+                del self._local.writer, self._local.aborted
 
     def migrate(self):
         with self.lock, self.connect() as con:
