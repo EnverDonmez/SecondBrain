@@ -49,6 +49,9 @@ def test_mcp_denial_diagnostics(monkeypatch, status, body, expected):
     monkeypatch.setattr(
         httpx, "Client", lambda **kwargs: client_class(transport=httpx.MockTransport(respond), **kwargs)
     )
+    monkeypatch.setattr(
+        "second_brain.mcp_server.service_health", lambda port: {"application": "second-brain-os"}
+    )
     with pytest.raises(ToolError) as error:
         request_action("brain.prepare_context", {"scope": "SecondBrain"})
     assert expected in str(error.value)

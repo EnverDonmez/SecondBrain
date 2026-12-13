@@ -213,6 +213,7 @@ def test_mcp_errors_are_actionable_without_secret_echo(monkeypatch, status, body
         )
     )
     monkeypatch.setattr(module.httpx, "Client", lambda **kwargs: original(**kwargs, transport=transport))
+    monkeypatch.setattr(module, "service_health", lambda port: {"application": "second-brain-os"})
     with pytest.raises(ToolError) as error:
         request_action("brain.prepare_context", {})
     assert "synthetic-restricted-key" not in str(error.value)

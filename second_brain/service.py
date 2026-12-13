@@ -71,8 +71,24 @@ def ensure_service(root, port=8765, timeout=20):
     root.mkdir(parents=True, exist_ok=True)
     environment = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"}
     with (root / "server.stdout.log").open("ab") as stdout, (root / "server.stderr.log").open("ab") as stderr:
+        # -I keeps the caller's working directory (for hooks: the opened project)
+        # and PYTHON* variables out of sys.path, so a project-local "second_brain"
+        # package can never replace the installed service.
         process = subprocess.Popen(  # noqa: S603 -- fixed interpreter/module arguments, no shell
-            [sys.executable, "-m", "second_brain", "--data", str(root), "serve", "--port", str(port)],
+            [
+                sys.executable,
+                "-I",
+                "-X",
+                "utf8",
+                "-m",
+                "second_brain",
+                "--data",
+                str(root),
+                "serve",
+                "--port",
+                str(port),
+            ],
+            cwd=root,
             stdin=subprocess.DEVNULL,
             stdout=stdout,
             stderr=stderr,

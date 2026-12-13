@@ -53,7 +53,7 @@ class StrictModel(BaseModel):
 
 
 class LoginInput(StrictModel):
-    token: str = Field(default="", max_length=4096)
+    token: str = Field(min_length=1, max_length=4096)
     remember: bool = Field(default=False, strict=True)
 
 

@@ -42,11 +42,21 @@ def create_app(root=None, run_worker=True):
     runtime_at_startup = runtime_snapshot()
     brain = Brain(root or os.environ.get("SB_DATA_DIR", "data"))
     token_path = brain.db.root / "owner.token"
-    if not token_path.exists():
-        fd = os.open(token_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    if not token_path.exists() or not token_path.read_text().strip():
+        # An empty file can only be left by an interrupted first start. It never held
+        # a key, so it is replaced atomically instead of becoming the empty owner key.
+        temporary = token_path.with_name(f"owner.token.{secrets.token_hex(8)}.tmp")
+        fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "w") as stream:
             stream.write(secrets.token_urlsafe(48))
-    owner_hash = hashlib.sha256(token_path.read_text().strip().encode()).hexdigest()
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, token_path)
+    owner_key = token_path.read_text().strip()
+    if len(owner_key) < 32:
+        raise RuntimeError("owner.token is too short; restore it or remove it to generate a new key")
+    owner_hash = hashlib.sha256(owner_key.encode()).hexdigest()
+    del owner_key
 
     @asynccontextmanager
     async def lifespan(app):
