@@ -12,6 +12,14 @@
 | `SB_OLLAMA_MODEL` | Kurulu yerel üretken model; boşsa LLM extraction kapalı |
 | `MEM0_TELEMETRY` | Adaptör tarafından import öncesi `false` yapılır |
 | `HF_HUB_DISABLE_TELEMETRY` | Runtime'da `1` |
+| `SB_AUTOSTART` | `0`; `1` ise MCP istemcisi servis kapalıyken `SB_DATA_DIR` (mutlak yol) ile servisi başlatır |
+| `SB_MCP_PROFILE` | `core`; `full` bütün MCP araçlarını açar |
+| `SB_MCP_TOOL_NAMES` | `dotted`; `portable` araç adlarını nokta yerine alt çizgiyle verir |
+| `SB_COMPACT_FTS` | `1`; `0` ise SQLite destekliyor olsa da sıkıştırılmış FTS düzenine geçilmez |
+| `SB_EPISODE_HYGIENE` | `1`; `0` gece bölüm temizliğini ve raporunu kapatır |
+| `SB_NIGHTLY_REVIEW` | `1`; `0` yalnız gece incelemesi iş parçacığını kapatır |
+| `SB_SCOPE` | `global`; `hook` ve `clip` komutlarının varsayılan kapsamı |
+| `SB_PROJECT_ROOT` | Boş; `hook` komutu yalnız bu klasörün altındaki `cwd` için çalışır |
 
 Servis için port CLI `serve --port` ile belirlenir; `SB_PORT` istemci tarafı içindir. `.env.example` belge amaçlıdır; `.env` otomatik yüklenmez. Ortam değişkenlerini shell/istemci konfigurasyonunda ayarla. Arbitrary uzak sağlayıcı URL'si kabul edilmez; Ollama yalnız `127.0.0.1:11434` adresine bağlanır ve ortam proxy'sini kullanmaz.
 

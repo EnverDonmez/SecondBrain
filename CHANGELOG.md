@@ -1,5 +1,13 @@
 # Değişiklik günlüğü
 
+## Unreleased — 2026-12-09 / 2026-12-11
+
+- Kaynaklı tam hatırlama (`exact_fact`): yalnız kullanıcı beyanlı kayıtlardan tek değer; çelişki, kanıt yokluğu, eksik pencere ya da bütçe aşımında "Bellekte doğrulayamadım." ile çekimser kalır. Keşfedilen kanonik yazımla bir kez yeniden denenir.
+- Codex için ilk kullanımda önerilen, kullanıcıya ait otomatik tercih hatırlatma kancası (yalnız global `USER_PREFERENCE`, 1400 bayt sınırı, kısıtlı anahtar).
+- Salt okur önizlemeler: oturumun bellek yazımları (`session-writes`) ve tipli beyan eşdeğerliği (`statement-preview`, 3 alan).
+- Göç 011 sıkıştırılmış FTS düzeni (SQLite destekliyorsa; `SB_COMPACT_FTS=0` ile kapatılır), göç 012 gece bölüm incelemesinin ilerleme kaydı; yedekler taşınabilir FTS düzeniyle alınır.
+- Codex `PostCompact` kanca yanıtı uyumluluğu, POSIX'te kapanmış bağlantılardan sonra loopback servisin yeniden başlatılması, `filelock` sabitlemesi.
+
 ## Unreleased — 2026-12-04
 
 - Mevcut Python/SQLite kanonik deposu üzerinde isteğe bağlı reliability katmanı: yapılandırılmış POLICY, P0–P3 öncelikleri, zorunlu bağlam, workflow/capability kontrolleri ve sınırlı düzeltme döngüsü.
