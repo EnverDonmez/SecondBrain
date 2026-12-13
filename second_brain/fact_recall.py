@@ -22,24 +22,37 @@ def recall_fact(brain, principal: Principal, request: ContextInput, fact: ExactF
     # canonical keys, not text similarity. Existing tenant/scope/clearance and
     # bitemporal filters apply before looking for conflicts.
     observed = now()
-    search = SearchInput(
-        scope=request.scope,
-        subject=fact.subject,
-        predicate=fact.predicate,
-        valid_at=request.valid_at or observed,
-        known_at=request.known_at or observed,
-    )
-    with brain.db.lock:
-        where, args = brain.retrieval.where(search, principal)
-        rows = brain.db.rows(
-            "SELECT m.id,m.status,m.value,m.source_event_ids FROM memories m WHERE "  # noqa: S608 -- fixed parameterized ACL predicate
-            + where
-            + " AND m.trust='user_asserted' AND m.memory_type IN (?,?,?,?) LIMIT 101",
-            (*args, *KINDS),
+    # Context packets for a project include global preferences and policies, so
+    # exact recall in a project also reads the global scope. A value that differs
+    # between the two scopes is a conflict, not a choice.
+    scopes = [request.scope]
+    if request.scope not in (None, "global") and principal.permits_scope("global"):
+        scopes.append("global")
+    searches = [
+        SearchInput(
+            scope=scope,
+            subject=fact.subject,
+            predicate=fact.predicate,
+            valid_at=request.valid_at or observed,
+            known_at=request.known_at or observed,
         )
-        if len(rows) > 100:
-            return abstain("evidence_window_incomplete")
-        brain.retrieval.mark_disputes(rows, search, principal)
+        for scope in scopes
+    ]
+    search = searches[0]
+    with brain.db.lock:
+        rows = []
+        for scoped in searches:
+            where, args = brain.retrieval.where(scoped, principal)
+            found = brain.db.rows(
+                "SELECT m.id,m.status,m.value,m.source_event_ids FROM memories m WHERE "  # noqa: S608 -- fixed parameterized ACL predicate
+                + where
+                + " AND m.trust='user_asserted' AND m.memory_type IN (?,?,?,?) LIMIT 101",
+                (*args, *KINDS),
+            )
+            if len(found) > 100:
+                return abstain("evidence_window_incomplete")
+            brain.retrieval.mark_disputes(found, scoped, principal)
+            rows += found
         if any(row.get("review_required") for row in rows):
             return abstain("conflicting_evidence")
         ids = [row["id"] for row in rows]

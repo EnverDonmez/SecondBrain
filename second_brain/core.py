@@ -352,7 +352,8 @@ class Brain:
                         scope=args.get("scope"),
                         limit=3,
                         since=args.get("since"),
-                        until=args.get("until"),
+                        # A packet for a past valid time must not quote later conversations.
+                        until=min(filter(None, (args.get("until"), args.get("valid_at"))), default=None),
                         known_at=args.get("known_at"),
                     ),
                     principal,

@@ -594,9 +594,17 @@ class Retrieval:
                 MemoryType.PROCEDURE,
             ]:
                 groups.append(
-                    self.search(SearchInput(query="", scope=scope, memory_type=kind, limit=13), principal)[
-                        "items"
-                    ]
+                    self.search(
+                        SearchInput(
+                            query="",
+                            scope=scope,
+                            memory_type=kind,
+                            limit=13,
+                            valid_at=valid_at,
+                            known_at=known_at,
+                        ),
+                        principal,
+                    )["items"]
                 )
             prioritized = [group[index] for index in range(12) for group in groups if len(group) > index]
             found = {"items": prioritized, "more": any(len(group) > 12 for group in groups)}
