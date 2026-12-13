@@ -50,6 +50,7 @@ def automatic_context(payload, client, port, token):
             or item.get("trust") != "user_asserted"
             or item.get("review_required")
             or not item.get("source_event_ids")
+            or any(risks(str(item.get(key, ""))) for key in ("subject", "predicate", "value"))
         ):
             continue
         entry = {key: item[key] for key in ("subject", "predicate", "value", "source_event_ids")}
