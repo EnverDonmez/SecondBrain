@@ -107,8 +107,24 @@ def folded(text):
     return normalize(text).replace("ı", "i")
 
 
+def followup_text(query):
+    return re.sub(r"^hocam[ ,]+", "", folded(query).strip().rstrip("?!.,")).strip()
+
+
+def followup_topic(query):
+    """Retain content terms, dropping only an explicit trailing continuation request."""
+    match = re.fullmatch(
+        r"(.+?)[ ,]+(?:nerede kalmistik|nerede kaldik|en son ne yaptik|where did we leave off)",
+        followup_text(query),
+    )
+    return match[1].strip() if match else ""
+
+
 def is_continuity_query(query):
-    return folded(query).strip().rstrip("?!.,") in {
+    return followup_text(query) in {
+        "simdi boyle oldu",
+        "son durum bu",
+        "kaldigimiz yerden devam",
         "nerede kaldik",
         "nerede kalmistik",
         "en son ne yaptik",

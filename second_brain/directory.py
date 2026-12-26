@@ -322,7 +322,7 @@ class MemoryDirectory:
             row["description"] = row["description"][:160]
         return cards
 
-    def episodes(self, request, principal):
+    def episodes(self, request, principal, *, latest_checkpoint=False):
         where, args = self.episode_where(request, principal)
         where += " AND " + PUBLISHED_EPISODE
         if request.key:
@@ -339,7 +339,15 @@ class MemoryDirectory:
             args += [match]
             # Relevance precedes recency. Old specific evidence must remain
             # discoverable among recent weak keyword matches.
-            order = "bm25(episode_fts),e.occurred_at DESC,e.id"
+            if latest_checkpoint:
+                where += (
+                    " AND e.event_type='conversation.memory_excerpt'"
+                    " AND json_type(e.metadata,'$.checkpoint')='text'"
+                    " AND trim(json_extract(e.metadata,'$.checkpoint'))!=''"
+                )
+                order = "e.occurred_at DESC,e.ingested_at DESC,e.id"
+            else:
+                order = "bm25(episode_fts),e.occurred_at DESC,e.id"
         rows = self.db.rows(
             "SELECT e.id,e.actor,e.scope,e.conversation_id,e.occurred_at,substr(e.text,1,160) AS preview,"
             "substr(json_extract(e.metadata,'$.checkpoint'),1,240) AS checkpoint FROM events e "
@@ -597,7 +605,7 @@ class MemoryDirectory:
         # signal even when all twelve scanned slots collapse to fewer than four.
         return select(window[:WINDOW]), len(window) > WINDOW
 
-    def add_source_context(self, packet, request, principal):
+    def add_source_context(self, packet, request, principal, *, followup=False):
         seen = set(packet["sources"])
         record_ids = [row["id"] for row in packet["records"]]
         if record_ids:
@@ -609,6 +617,20 @@ class MemoryDirectory:
                 )
             )
         cards, saturated = self._context_cards(request, principal, seen)
+        if followup:
+            # Compare fresh summaries with lexical hits by distinct coverage.
+            # Repeating an old option must not outweigh a newer equal match.
+            recent = self.episodes(request, principal, latest_checkpoint=True)
+            candidates = {c["id"]: c for c in cards + recent if c["id"] not in seen}
+            wanted = set(terms(request.query))
+
+            def priority(card):
+                context = card["preview"] + " " + (card["checkpoint"] or "")
+                coverage = len(wanted.intersection(terms(context)))
+                # A hit can come solely from indexed topics outside the preview.
+                return max(1, coverage), bool(card["checkpoint"]), card["occurred_at"]
+
+            cards = sorted(candidates.values(), key=priority, reverse=True)
         if saturated or len(cards) > 3:
             packet["truncated"] = True
         for card in cards[:3]:
@@ -660,6 +682,14 @@ class MemoryDirectory:
                 "sources": sorted(seen | {card["id"]}),
                 "uncertainties": warnings,
             }
+            if measure_context(trial) > packet["budget"] and item.get("checkpoint"):
+                # Keep the summary and exact source offsets, without repeating
+                # a long excerpt when a follow-up read is possible.
+                trial["truncated"] = True
+                while item["text"] and measure_context(trial) > packet["budget"]:
+                    excerpt = item["text"][: len(item["text"]) // 2]
+                    end = item["start_char"] + len(excerpt)
+                    item.update(text=excerpt, end_char=end, more=True, next_offset=end)
             if measure_context(trial) <= packet["budget"]:
                 packet = trial
                 seen.add(card["id"])

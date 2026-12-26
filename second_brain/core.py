@@ -11,7 +11,7 @@ from .db import Database, dumps
 from .events import EventStore
 from .entities import EntityRegistry
 from .importers import Importer
-from .language import is_continuity_query
+from .language import followup_topic, is_continuity_query
 from .learning import Learning
 from .memory import MemoryRegistry
 from .models import (
@@ -319,6 +319,9 @@ class Brain:
                     if not (request.since and until and request.since > until)
                     else []
                 )
+            topic = followup_topic(request.query)
+            if topic:
+                args["query"] = topic
             packet = self.retrieval.prepare_context(
                 args.get("query", "Beynimi tara"),
                 principal,
@@ -343,7 +346,8 @@ class Brain:
                 measure_context(packet)
                 return packet
             resource_query = "" if packet["intent"] == "bootstrap" else query
-            if resource_query:
+            episode_until = min(filter(None, (request.until, request.valid_at)), default=None)
+            if resource_query and not (request.since and episode_until and request.since > episode_until):
                 packet = self.directory.add_source_context(
                     packet,
                     NavigateInput(
@@ -352,10 +356,11 @@ class Brain:
                         scope=args.get("scope"),
                         limit=3,
                         since=args.get("since"),
-                        until=args.get("until"),
+                        until=episode_until,
                         known_at=args.get("known_at"),
                     ),
                     principal,
+                    followup=bool(topic),
                 )
             resource_reader = (
                 principal.model_copy(update={"scopes": [request.scope]})

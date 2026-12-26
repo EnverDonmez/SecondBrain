@@ -613,10 +613,55 @@ class Retrieval:
                     SearchInput(scope="global", memory_type=MemoryType.POLICY, limit=1, offset=100), principal
                 )["items"]
             )
-            if include_global_preferences:
+            if include_global_preferences and scan:
                 preferences = self.search(
                     SearchInput(scope="global", memory_type=MemoryType.USER_PREFERENCE, limit=13), principal
                 )["items"]
+            elif include_global_preferences:
+                # Matched preferences already participate in task search. Only
+                # independent communication defaults transfer across subjects.
+                defaults = self.search(
+                    SearchInput(
+                        scope="global",
+                        memory_type=MemoryType.USER_PREFERENCE,
+                        subject="user",
+                        limit=100,
+                        valid_at=valid_at,
+                        known_at=known_at,
+                    ),
+                    principal,
+                )["items"]
+                preferences = [
+                    row
+                    for row in defaults
+                    if row["subject_key"] == "user"
+                    and row["predicate_key"]
+                    in {
+                        "style",
+                        "reply.style",
+                        "reply.language",
+                        "response.style",
+                        "language",
+                        "tone",
+                        "reply.tone",
+                        "response.tone",
+                        "address",
+                    }
+                ]
+                if scope not in (None, "global") and handoffs is None:
+                    matched = self.search(
+                        SearchInput(
+                            query=query,
+                            scope="global",
+                            memory_type=MemoryType.USER_PREFERENCE,
+                            valid_at=valid_at,
+                            known_at=known_at,
+                            graph_hops=0,
+                            limit=4,
+                        ),
+                        principal,
+                    )
+                    preferences.extend(matched["items"])
         scoped_policies = []
         if handoffs is None or scope not in (None, "global"):
             scoped_policies = self.search(
@@ -634,7 +679,7 @@ class Retrieval:
         combined = policies + [
             group[index]
             for index in range(max(len(preferences), len(other)))
-            for group in (preferences, other)
+            for group in (other, preferences)
             if index < len(group)
         ]
         policy_warning = "Policy context incomplete; increase budget or request focused rules."
