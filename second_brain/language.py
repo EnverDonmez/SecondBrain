@@ -108,22 +108,34 @@ def folded(text):
 
 
 def followup_text(query):
-    return re.sub(r"^hocam[ ,]+", "", folded(query).strip().rstrip("?!.,")).strip()
+    text = re.sub(r"\s+", " ", folded(query)).strip(" ?!.,…")
+    text = re.sub(r"^(?:(?:evet|tamam|peki|hocam)[ ,.!]+)+", "", text)
+    return re.sub(r"[ ,]+hocam$", "", text).strip(" ,")
+
+
+PROGRESS = (
+    r"(?:(?:simdi|su an|suan|artik|su anda) )?"
+    r"(?:boyle (?:oldu|olduk|gorunuyor)|(?:bu|su) (?:haldeyiz|durumdayiz|asamadayiz)"
+    r"|(?:son )?durum (?:bu|boyle)|buradayiz)"
+)
 
 
 def followup_topic(query):
     """Retain content terms, dropping only an explicit trailing continuation request."""
+    if is_continuity_query(query):
+        return ""
     match = re.fullmatch(
-        r"(.+?)[ ,]+(?:nerede kalmistik|nerede kaldik|en son ne yaptik|where did we leave off)",
+        r"(.+?)[ ,]+(?:nerede kalmistik|nerede kaldik|en son ne yaptik|where did we leave off|"
+        + PROGRESS
+        + ")",
         followup_text(query),
     )
     return match[1].strip() if match else ""
 
 
 def is_continuity_query(query):
-    return followup_text(query) in {
-        "simdi boyle oldu",
-        "son durum bu",
+    text = followup_text(query)
+    return bool(re.fullmatch(PROGRESS, text)) or text in {
         "kaldigimiz yerden devam",
         "nerede kaldik",
         "nerede kalmistik",

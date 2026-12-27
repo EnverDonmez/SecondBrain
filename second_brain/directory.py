@@ -322,12 +322,18 @@ class MemoryDirectory:
             row["description"] = row["description"][:160]
         return cards
 
-    def episodes(self, request, principal, *, latest_checkpoint=False):
+    def episodes(self, request, principal, *, latest_checkpoint=False, profile=None):
         where, args = self.episode_where(request, principal)
         where += " AND " + PUBLISHED_EPISODE
         if request.key:
             where += " AND e.conversation_id=?"
             args += [request.key]
+        if profile:
+            where += (
+                " AND e.actor='assistant' AND EXISTS (SELECT 1 FROM json_each(e.metadata,'$.topics') t"
+                " WHERE t.value=?)"
+            )
+            args.append(profile)
         match = match_query(request.query)
         join = ""
         order = "e.occurred_at DESC,e.id"
@@ -365,7 +371,7 @@ class MemoryDirectory:
     def handoffs(self, request, principal):
         where, args = self.episode_where(request, principal)
         return self.db.rows(
-            "WITH recent AS (SELECT e.id,e.scope,e.conversation_id,e.occurred_at,e.ingested_at,"
+            "WITH recent AS (SELECT e.id,e.actor,e.scope,e.conversation_id,e.occurred_at,e.ingested_at,"
             "substr(json_extract(e.metadata,'$.checkpoint'),1,1500) AS checkpoint,"
             "row_number() OVER (PARTITION BY e.scope ORDER BY e.occurred_at DESC,e.ingested_at DESC,e.id) AS pos "
             "FROM events e JOIN episode_index ei ON ei.event_id=e.id WHERE "
@@ -373,7 +379,7 @@ class MemoryDirectory:
             + " AND e.event_type='conversation.memory_excerpt' AND json_type(e.metadata,'$.checkpoint')='text'"
             " AND NOT EXISTS (SELECT 1 FROM event_assets a WHERE a.event_id=e.id)"
             " AND trim(json_extract(e.metadata,'$.checkpoint'))!='') "
-            "SELECT id,scope,conversation_id,occurred_at,checkpoint FROM recent WHERE pos=1 "
+            "SELECT id,actor,scope,conversation_id,occurred_at,checkpoint FROM recent WHERE pos=1 "
             "ORDER BY occurred_at DESC,ingested_at DESC,id LIMIT 4",
             args,
         )
@@ -605,6 +611,62 @@ class MemoryDirectory:
         # signal even when all twelve scanned slots collapse to fewer than four.
         return select(window[:WINDOW]), len(window) > WINDOW
 
+    def _continuation_cards(self, request, principal, cards, seen, followup):
+        # Both passes use the same snapshot, historical bounds and access filters.
+        recent = []
+        if followup:
+            recent = self.episodes(
+                request.model_copy(update={"limit": WINDOW}), principal, latest_checkpoint=True
+            )
+        candidates = {c["id"]: c for c in cards + recent if c["id"] not in seen}
+        if not candidates:
+            return []
+        marks = ",".join("?" for _ in candidates)
+        rows = self.db.rows(
+            "SELECT id,CASE WHEN json_type(metadata,'$.topics')='array' "
+            "THEN json_extract(metadata,'$.topics') ELSE '[]' END AS tags FROM events "
+            "WHERE tenant=? AND id IN (" + marks + ")",
+            (principal.tenant, *candidates),
+        )
+        tags = {}
+        for row in rows:
+            values = json.loads(row["tags"])
+            tags[row["id"]] = [t for t in values if isinstance(t, str)]
+        wanted = set(terms(request.query))
+
+        def priority(card):
+            context = " ".join([card["preview"], card["checkpoint"] or "", *tags[card["id"]]])
+            coverage = len(wanted.intersection(terms(context)))
+            # A single generic hit must not displace a focused match. Once
+            # anchored, prefer the latest state over extra words in an old plan.
+            return min(coverage, 2), bool(card["checkpoint"]), card["occurred_at"], coverage
+
+        ranked = list(candidates.values())
+        if followup:
+            ranked.sort(key=priority, reverse=True)
+        anchor = ranked[0]
+        keys = {
+            t.split("/", 1)[1]
+            for t in tags[anchor["id"]]
+            if t.startswith(("project/", "profile/")) and t.split("/", 1)[1].strip()
+        }
+        if len(keys) != 1 or not anchor["checkpoint"]:
+            return ranked
+        # Exact project key only. Never expand across two accessible scopes.
+        key = keys.pop()
+        tag = "profile/" + key
+        lookup = request.model_copy(update={"query": tag, "scope": anchor["scope"], "limit": 1})
+        profiles = self.episodes(lookup, principal, latest_checkpoint=True, profile=tag)
+        if not profiles:
+            return ranked
+        profile = profiles[0]
+        # A profile is a complete, replaceable snapshot, never an inferred fact.
+        ranked = [c for c in ranked if c["scope"] != anchor["scope"] or tag not in tags[c["id"]]]
+        if profile["id"] not in seen:
+            keep_anchor = tag not in tags[anchor["id"]] and anchor["occurred_at"] > profile["occurred_at"]
+            ranked.insert(1 if keep_anchor else 0, profile)
+        return ranked
+
     def add_source_context(self, packet, request, principal, *, followup=False):
         seen = set(packet["sources"])
         record_ids = [row["id"] for row in packet["records"]]
@@ -617,20 +679,8 @@ class MemoryDirectory:
                 )
             )
         cards, saturated = self._context_cards(request, principal, seen)
-        if followup:
-            # Compare fresh summaries with lexical hits by distinct coverage.
-            # Repeating an old option must not outweigh a newer equal match.
-            recent = self.episodes(request, principal, latest_checkpoint=True)
-            candidates = {c["id"]: c for c in cards + recent if c["id"] not in seen}
-            wanted = set(terms(request.query))
-
-            def priority(card):
-                context = card["preview"] + " " + (card["checkpoint"] or "")
-                coverage = len(wanted.intersection(terms(context)))
-                # A hit can come solely from indexed topics outside the preview.
-                return max(1, coverage), bool(card["checkpoint"]), card["occurred_at"]
-
-            cards = sorted(candidates.values(), key=priority, reverse=True)
+        if followup or (cards and cards[0]["checkpoint"]):
+            cards = self._continuation_cards(request, principal, cards, seen, followup)
         if saturated or len(cards) > 3:
             packet["truncated"] = True
         for card in cards[:3]:
@@ -682,6 +732,12 @@ class MemoryDirectory:
                 "sources": sorted(seen | {card["id"]}),
                 "uncertainties": warnings,
             }
+            if followup and item.get("checkpoint") and item["text"].startswith(item["checkpoint"]):
+                # Do not spend the budget twice on the same summary.
+                end = item["start_char"] + len(item["checkpoint"])
+                if len(item["text"]) > len(item["checkpoint"]):
+                    item.update(text=item["checkpoint"], end_char=end, more=True, next_offset=end)
+                    trial["truncated"] = True
             if measure_context(trial) > packet["budget"] and item.get("checkpoint"):
                 # Keep the summary and exact source offsets, without repeating
                 # a long excerpt when a follow-up read is possible.

@@ -80,12 +80,21 @@ def main():
         "setup-codex-default", help="Owner setup: stage a hook for native Codex approval"
     )
     automatic.add_argument("--port", type=int, default=8765)
+    automatic.add_argument(
+        "--projects",
+        action="store_true",
+        help="Also return global assistant summaries for progress and handoff prompts",
+    )
     args = parser.parse_args()
     if args.command == "setup-codex-default":
         from .onboarding import setup_codex_default
 
         try:
-            print(json.dumps(setup_codex_default(args.data, args.port), ensure_ascii=False))
+            print(
+                json.dumps(
+                    setup_codex_default(args.data, args.port, projects=args.projects), ensure_ascii=False
+                )
+            )
         except (ValueError, OSError, RuntimeError, httpx.HTTPError) as exc:
             parser.error(str(exc))
     elif args.command == "serve":

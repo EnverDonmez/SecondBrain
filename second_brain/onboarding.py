@@ -56,7 +56,7 @@ def claim_offer(brain, principal):
     }
 
 
-def hook_entry(data, token_path, port):
+def hook_entry(data, token_path, port, *, projects=False):
     command = subprocess.list2cmdline(
         [
             sys.executable,
@@ -71,9 +71,11 @@ def hook_entry(data, token_path, port):
             str(token_path),
             "--port",
             str(port),
+            *(["--projects"] if projects else []),
         ]
     )
-    return {"type": "command", "command": command, "timeout": 15, "statusMessage": LABEL}
+    label = "Checking SecondBrain preferences and global progress summaries" if projects else LABEL
+    return {"type": "command", "command": command, "timeout": 15, "statusMessage": label}
 
 
 def staged_config(original: bytes, entry: dict) -> bytes:
@@ -87,6 +89,9 @@ def staged_config(original: bytes, entry: dict) -> bytes:
         if "second_brain.auto_prompt_hook" in handler.get("command", "")
     ]
     if candidates:
+        if len(candidates) == 1 and entry["command"] == candidates[0]["command"] + " --projects":
+            candidates[0].update(entry)
+            return (json.dumps(obj, ensure_ascii=False, indent=2) + "\n").encode()
         if len(candidates) != 1 or candidates[0].get("command") != entry["command"]:
             raise ValueError("A different automatic hook is already present; keep the existing configuration")
         return original
@@ -94,7 +99,7 @@ def staged_config(original: bytes, entry: dict) -> bytes:
     return (json.dumps(obj, ensure_ascii=False, indent=2) + "\n").encode()
 
 
-def setup_codex_default(root, port=8765):
+def setup_codex_default(root, port=8765, *, projects=False):
     """Prepare an unapproved hook. This function has no access to Codex trust state."""
     if os.name != "nt":
         raise ValueError("Automatic Codex setup currently supports Windows; manual use stays available")
@@ -110,7 +115,8 @@ def setup_codex_default(root, port=8765):
     hooks_file = codex_home / "hooks.json"
     original = hooks_file.read_bytes() if hooks_file.is_file() else b""
     token_file = root / "codex-auto-preferences.token"
-    updated = staged_config(original, hook_entry(root, token_file, port))
+    entry = hook_entry(root, token_file, port, projects=projects)
+    updated = staged_config(original, entry)
     ensure_service(root, port)
     if not token_file.exists():
         with httpx.Client(
@@ -149,4 +155,8 @@ def setup_codex_default(root, port=8765):
             temp.replace(hooks_file)
         finally:
             temp.unlink(missing_ok=True)
-    return {"activation": "owner_must_approve_in_codex", "hook": LABEL, "changed": updated != original}
+    return {
+        "activation": "owner_must_approve_in_codex",
+        "hook": entry["statusMessage"],
+        "changed": updated != original,
+    }

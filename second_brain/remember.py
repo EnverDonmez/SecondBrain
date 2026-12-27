@@ -145,6 +145,19 @@ def remember(brain, request: RememberInput, principal):
         **({"change": change_result} if change_result else {}),
         "source_event_id": source["id"],
         "source_duplicate": source["duplicate"],
+        **(
+            {
+                "checkpoint_saved": bool(
+                    brain.db.one(
+                        "SELECT 1 FROM events WHERE tenant=? AND id=? AND json_extract(metadata,'$.checkpoint')=? "
+                        "AND json_extract(metadata,'$.topics')=?",
+                        (principal.tenant, source["id"], request.checkpoint, dumps(request.topics)),
+                    )
+                )
+            }
+            if request.checkpoint
+            else {}
+        ),
         "candidates": [{"id": row["id"], "status": row["status"]} for row in records],
         "approval_required": any(row["status"] != "active" for row in records)
         or bool(

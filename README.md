@@ -72,6 +72,33 @@ the entry in `/hooks`. Codex configurations and other projects are preserved.
 This protects the supported integration, not a model running with unrestricted
 access to the owner's OS account or configuration files.
 
+### Continuing project work
+
+For an ongoing project, give regular checkpoints a stable topic such as
+`project/atlas`. When durable state changes, save an assistant checkpoint with
+`profile/atlas` and the common search terms. Include the complete current
+snapshot, its evidence and unresolved steps. Keep the key stable and specific.
+The newest visible snapshot replaces earlier snapshots for that key during
+profile expansion. Earlier sources stay available for historical reads.
+Check both `checkpoint_saved` (stored as supplied) and `source_searchable`
+(available to search). Neither confirms the truth of an assistant summary.
+
+A focused query such as `Atlas nerede kaldık?` combines recent summaries with
+lexical results. A matching checkpoint with one project key can bring in its
+latest profile even if the profile does not repeat the query. Selection respects
+scope, clearance, time bounds and the packet budget. No profile is inferred from
+an ambiguous key. A short message without a topic, such as `evet hocam bu haldeyiz`,
+can only resume the latest visible handoff per scope. Check relevance against
+the current task or image. The hook cannot see image contents.
+
+Owners who also want global assistant summaries for progress prompts can run
+`second-brain setup-codex-default --projects` and inspect the changed entry in
+`/hooks` before approving it. This option can include a recent unrelated global
+summary on ambiguous prompts. Private scopes are excluded. Other prompts keep
+the preference lookup. The hook still skips sensitive prompts and no-memory
+requests. Existing preference-only installations do not opt in automatically.
+Disable the entry in `/hooks` to stop automatic lookup.
+
 ### Local episode hygiene
 
 Task context keeps its existing relevance order and budget. When a source
