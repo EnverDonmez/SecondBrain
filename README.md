@@ -91,11 +91,15 @@ an ambiguous key. A short message without a topic, such as `evet hocam bu haldey
 can only resume the latest visible handoff per scope. Check relevance against
 the current task or image. The hook cannot see image contents.
 
-Owners who also want global assistant summaries for progress prompts can run
+Owners who also want global assistant summaries on relevant prompts can run
 `second-brain setup-codex-default --projects` and inspect the changed entry in
-`/hooks` before approving it. This option can include a recent unrelated global
-summary on ambiguous prompts. Private scopes are excluded. Other prompts keep
-the preference lookup. The hook still skips sensitive prompts and no-memory
+`/hooks` before approving it. Ordinary messages can now retrieve one matching
+summary without an explicit request to resume. If no summary matches and user
+statements point to one subject, the hook retries once with that subject.
+It falls back to matching preferences when no summary qualifies. The injected
+JSON stays within 1,400 UTF-8 bytes. Ambiguous continuation prompts can still
+bring in an unrelated recent summary. Private scopes are excluded.
+The hook still skips sensitive prompts and no-memory
 requests. Existing preference-only installations do not opt in automatically.
 Disable the entry in `/hooks` to stop automatic lookup.
 
