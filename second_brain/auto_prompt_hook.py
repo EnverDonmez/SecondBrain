@@ -167,6 +167,7 @@ def automatic_context(payload, client, port, token, *, projects=False):
             or item.get("trust") != "user_asserted"
             or item.get("review_required")
             or not item.get("source_event_ids")
+            or any(risks(str(item.get(key, ""))) for key in ("subject", "predicate", "value"))
         ):
             continue
         query = anchors(prompt)

@@ -119,7 +119,12 @@ class MemoryRegistry:
         trust = "user_asserted" if all(e["actor"] == "user" for e in evidence) else "untrusted"
         if candidate.memory_type == MemoryType.MODEL_INFERENCE:
             trust = "inferred"
-        detected = sorted(set(risks(candidate.value) + [risk for e in evidence for risk in risks(e["text"])]))
+        # Every field that is indexed or handed to a model is screened, not only the value.
+        fields = [candidate.subject, candidate.predicate, candidate.value, *candidate.topics]
+        detected = sorted(
+            {risk for text in fields for risk in risks(text)}
+            | {risk for e in evidence for risk in risks(e["text"])}
+        )
         if trust != "user_asserted":
             detected.append("untrusted_source")
         identity, created = secrets.token_hex(16), now()
