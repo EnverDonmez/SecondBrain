@@ -9,6 +9,10 @@ from second_brain.capture import normalize_app_item, normalize_hook
 from second_brain.models import OWNER, EventInput, MemoryInput, Principal, SearchInput, timestamp
 from second_brain.security import Denied, NotFound
 from second_brain.skills import recall_skill_package
+from pathlib import Path
+import second_brain
+
+MIGRATIONS = len(list((Path(second_brain.__file__).parent / "migrations").glob("*.sql")))
 
 
 def values(brain, **kwargs):
@@ -280,7 +284,7 @@ def test_context_boundaries_and_budget(brain, make_memory):
 
 def test_migration_rerun(brain):
     brain.db.migrate()
-    assert brain.db.one("SELECT COUNT(*) AS n FROM migrations")["n"] == 12
+    assert brain.db.one("SELECT COUNT(*) AS n FROM migrations")["n"] == MIGRATIONS
 
 
 @given(
