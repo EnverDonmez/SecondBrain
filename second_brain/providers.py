@@ -17,7 +17,7 @@ class LocalEmbedder:
     model = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
     def __init__(self, root: Path):
-        self.directory = Path(os.environ.get("SB_MODEL_DIR", str(root / "models"))).resolve()
+        self.directory = model_root(root)
         marker = self.directory / "ready.json"
         if not marker.exists() or not importlib.util.find_spec("fastembed"):
             raise Denied("Local semantic model is not installed; run: second-brain model-install")
@@ -35,10 +35,15 @@ class LocalEmbedder:
         )["chunks"]
 
 
+def model_root(root):
+    """One model directory for installation and loading (SB_MODEL_DIR or <data>/models)."""
+    return Path(os.environ.get("SB_MODEL_DIR", str(Path(root) / "models"))).resolve()
+
+
 def install_model(root):
     from fastembed import TextEmbedding
 
-    target = (Path(root) / "models").resolve()
+    target = model_root(root)
     target.mkdir(parents=True, exist_ok=True)
     model = TextEmbedding(LocalEmbedder.model, cache_dir=str(target))
     next(iter(model.embed(["Yerel model doğrulama cümlesi"])))

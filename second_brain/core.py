@@ -103,7 +103,9 @@ class Brain:
             return self._mem0
 
     def enqueue_vector(self, con, record, principal):
-        model_dir = Path(os.environ.get("SB_MODEL_DIR", str(self.db.root / "models")))
+        from .providers import model_root
+
+        model_dir = model_root(self.db.root)
         if (
             os.environ.get("SB_MEMORY_MODE", "economy") == "semantic"
             and record["sensitivity"] < 3

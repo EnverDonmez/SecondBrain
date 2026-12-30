@@ -17,7 +17,17 @@ files = [
     and (
         p.suffix in {".md", ".toml", ".lock", ".cmd"}
         or p.name
-        in {"LICENSE", "NOTICE", "Dockerfile", "compose.yaml", ".gitignore", ".dockerignore", ".env.example"}
+        in {
+            "LICENSE",
+            "NOTICE",
+            "Dockerfile",
+            "compose.yaml",
+            ".gitignore",
+            ".dockerignore",
+            ".env.example",
+            # install_locked.py (Setup.ps1, Dockerfile, CI) cannot install without it.
+            "requirements.hashes.json",
+        }
     )
 ]
 for directory in ["second_brain", "tests", "scripts", "docs", "integrations", ".github", "third_party"]:

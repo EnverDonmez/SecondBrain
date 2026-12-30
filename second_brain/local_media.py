@@ -59,7 +59,9 @@ def install_speech_model(root):
     from huggingface_hub import HfApi
 
     os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
-    directory = (Path(root) / "models" / "speech").resolve()
+    from .providers import model_root
+
+    directory = model_root(root) / "speech"
     directory.mkdir(parents=True, exist_ok=True)
     revision = HfApi().model_info("Systran/faster-whisper-tiny").sha
     if not revision:
@@ -86,7 +88,9 @@ def install_speech_model(root):
 
 
 def speech_directory(root):
-    directory = Path(os.environ.get("SB_MODEL_DIR", str(Path(root) / "models"))) / "speech"
+    from .providers import model_root
+
+    directory = model_root(root) / "speech"
     if not (directory / "ready.json").exists():
         raise Denied("Local speech model is missing; run: second-brain speech-model-install")
     return directory
