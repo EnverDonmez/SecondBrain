@@ -132,7 +132,7 @@ class MemoryRegistry:
                     raise NotFound("Evidence no longer exists")
             skey, pkey = identity_keys(con, principal.tenant, candidate.subject, candidate.predicate)
             duplicate = con.execute(
-                "SELECT * FROM memories WHERE tenant=? AND scope=? AND subject_key=? AND predicate_key=? AND value=? AND memory_type=? AND source_event_ids=? AND status IN ('candidate','active') AND known_to IS NULL AND valid_from=? AND valid_to IS ?",
+                "SELECT * FROM memories WHERE tenant=? AND scope=? AND subject_key=? AND predicate_key=? AND value=? AND memory_type=? AND source_event_ids=? AND sensitivity=? AND status IN ('candidate','active') AND known_to IS NULL AND valid_from=? AND valid_to IS ?",
                 (
                     principal.tenant,
                     candidate.scope,
@@ -141,6 +141,7 @@ class MemoryRegistry:
                     candidate.value,
                     candidate.memory_type,
                     dumps(candidate.source_event_ids),
+                    candidate.sensitivity,
                     candidate.valid_from or evidence[0]["occurred_at"],
                     candidate.valid_to,
                 ),
@@ -511,10 +512,20 @@ class MemoryRegistry:
             audit(con, principal, "memory.rejected", identity)
         return self.get(identity, principal)
 
+    @staticmethod
+    def require_family(con, row, principal: Principal):
+        """A family-wide change must not reach versions the caller cannot read."""
+        for version in con.execute(
+            "SELECT scope,sensitivity FROM memories WHERE tenant=? AND logical_id=? AND known_to IS NULL",
+            (principal.tenant, row["logical_id"]),
+        ):
+            require(principal, "read", version["scope"], version["sensitivity"])
+
     def hide(self, identity: str, principal: Principal):
         row = self.get(identity, principal)
         require(principal, "delete", row["scope"])
         with self.db.transaction() as con:
+            self.require_family(con, row, principal)
             con.execute(
                 "UPDATE memories SET known_to=? WHERE tenant=? AND logical_id=? AND known_to IS NULL",
                 (now(), principal.tenant, row["logical_id"]),
