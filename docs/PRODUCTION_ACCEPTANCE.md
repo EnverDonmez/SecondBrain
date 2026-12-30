@@ -1,22 +1,22 @@
-# Ãœretim kabulÃ¼ â€” oturum 3
+# Üretim kabulü — oturum 3
 
-30 KasÄ±m 2026. HTTP, fresh stdio, gerÃ§ek CLI fixture ve Desktop ayrÄ± yÃ¼zeylerdir. Birindeki PASS diÄŸerine aktarÄ±lmaz. Nihai durum reports/session3-20261130/REPORT.md ve verification.json iÃ§indedir.
+30 Kasım 2026. HTTP, fresh stdio, gerçek CLI fixture ve Desktop ayrı yüzeylerdir. Birindeki PASS diğerine aktarılmaz. Nihai durum reports/session3-20261130/REPORT.md ve verification.json içindedir.
 
-## BakÄ±m
+## Bakım
 
-`rotate-owner-key` yalnÄ±z service_lock boÅŸken Ã§alÄ±ÅŸÄ±r; servis kapatmaz. 48 rastgele byte'dan 64 karakter anahtar Ã¼retir. Ã–nce eski credential'Ä± vault AES-GCM ile ÅŸifreleyip diskte authenticate eder, sonra atomic replace yapar. Recovery AAD veri dizinine baÄŸlÄ±dÄ±r; kimlik bilgisi Ã§Ä±ktÄ± verilmez. Restricted tokens ve yetkileri deÄŸiÅŸtirilmez. Servis yeniden aÃ§Ä±ldÄ±ÄŸÄ±nda eski owner bearer ve owner-hash baÄŸlÄ± browser session geÃ§ersizdir.
+`rotate-owner-key` yalnız service_lock boşken çalışır; servis kapatmaz. 48 rastgele byte'dan 64 karakter anahtar üretir. Önce eski credential'ı vault AES-GCM ile şifreleyip diskte authenticate eder, sonra atomic replace yapar. Recovery AAD veri dizinine bağlıdır; kimlik bilgisi çıktı verilmez. Restricted tokens ve yetkileri değiştirilmez. Servis yeniden açıldığında eski owner bearer ve owner-hash bağlı browser session geçersizdir.
 
 ```powershell
 .\.venv\Scripts\python.exe -m second_brain --data data rotate-owner-key
-# YalnÄ±z acil, aÃ§Ä±kÃ§a onaylanmÄ±ÅŸ offline geri dÃ¶nÃ¼ÅŸ:
+# Yalnız acil, açıkça onaylanmış offline geri dönüş:
 .\.venv\Scripts\python.exe -m second_brain --data data rotate-owner-key --rollback-id <rotation_id>
 ```
 
-Rollback mevcut anahtar replacement hash ile eÅŸleÅŸmiyorsa reddedilir. Eski zayÄ±f anahtar ve ona baÄŸlÄ± henÃ¼z expire olmamÄ±ÅŸ owner oturumlarÄ± geri gelebilir; olaÄŸan geri dÃ¶nÃ¼ÅŸ yolu deÄŸildir. Encrypted recovery aynÄ± yerel master key'e baÄŸlÄ±dÄ±r; baÄŸÄ±msÄ±z afet yedeÄŸi deÄŸildir. BakÄ±m Ã¶ncesi ayrÄ± encrypted DB/asset backup verify edilir. Restore korumalarÄ± ve tombstone replay mevcut backup suite ile doÄŸrulanÄ±r; canlÄ± veri Ã¼zerinde restore denenmez.
+Rollback mevcut anahtar replacement hash ile eşleşmiyorsa reddedilir. Eski zayıf anahtar ve ona bağlı henüz expire olmamış owner oturumları geri gelebilir; olağan geri dönüş yolu değildir. Encrypted recovery aynı yerel master key'e bağlıdır; bağımsız afet yedeği değildir. Bakım öncesi ayrı encrypted DB/asset backup verify edilir. Restore korumaları ve tombstone replay mevcut backup suite ile doğrulanır; canlı veri üzerinde restore denenmez.
 
-Yeni `mcp` baÅŸlangÄ±Ã§larÄ± `data/runtime/mcp-<pid>.json` iÃ§inde sÄ±r iÃ§ermeyen loaded-version snapshot bÄ±rakÄ±r. Bunlar yerel operasyonel dosyalardÄ±r; kanonik veri veya uzaktan attestasyon deÄŸildir. PID'yi gÃ¼ncel host process tree ile eÅŸleÅŸtirmeden gÃ¼ncel baÄŸlantÄ± kanÄ±tÄ± saymayÄ±n. Ã–nceden aÃ§Ä±k sÃ¼reÃ§ten geriye dÃ¶nÃ¼k snapshot Ã¼retilemez; iÃ§ine kod enjekte edilmez.
+Yeni `mcp` başlangıçları `data/runtime/mcp-<pid>.json` içinde sır içermeyen loaded-version snapshot bırakır. Bunlar yerel operasyonel dosyalardır; kanonik veri veya uzaktan attestasyon değildir. PID'yi güncel host process tree ile eşleştirmeden güncel bağlantı kanıtı saymayın. Önceden açık süreçten geriye dönük snapshot üretilemez; içine kod enjekte edilmez.
 
-## GÃ¼nlÃ¼k gÃ¶zlem ve POLICY incelemesi
+## Günlük gözlem ve POLICY incelemesi
 
 ```powershell
 .\.venv\Scripts\python.exe -m second_brain --data data doctor
@@ -24,16 +24,16 @@ Yeni `mcp` baÅŸlangÄ±Ã§larÄ± `data/runtime/mcp-<pid>.json` iÃ§inde sÄ
 .\.venv\Scripts\python.exe -m second_brain --data data policy-review
 ```
 
-`doctor.ready` veritabanÄ±/servis/credential temel saÄŸlÄ±k sonucudur; model baÅŸarÄ±sÄ± veya Desktop trust deÄŸildir. Owner strength length kontrolÃ¼ yalnÄ±z heuristiktir. `usage` son eriÅŸim, son context, son validator, makbuz, canonical aktif/pending POLICY sayÄ±larÄ± ve delivery modlarÄ±nÄ± gÃ¶sterir. SayÄ±lar yetkili son 1000 olay penceresindedir. HTTP stateless olduÄŸundan canlÄ± baÄŸlÄ± istemci sayÄ±sÄ± bilinmez; gÃ¶zlenen client adÄ± launch kanÄ±tÄ± deÄŸildir. Test acceptance ayrÄ± geÃ§ici DB kullanÄ±r, canlÄ±ya test rule yazmaz.
+`doctor.ready` veritabanı/servis/credential temel sağlık sonucudur; model başarısı veya Desktop trust değildir. Owner strength length kontrolü yalnız heuristiktir. `usage` son erişim, son context, son validator, makbuz, canonical aktif/pending POLICY sayıları ve delivery modlarını gösterir. Sayılar yetkili son 1000 olay penceresindedir. HTTP stateless olduğundan canlı bağlı istemci sayısı bilinmez; gözlenen client adı launch kanıtı değildir. Test acceptance ayrı geçici DB kullanır, canlıya test rule yazmaz.
 
-`policy-review` tenant/scope/clearance filtresini korur; en Ã§ok 50 aday, kaynak baÅŸÄ±na 2000 karakter verir. Tam kaynak mevcut event read ile aÃ§Ä±lÄ±r. Kaynak actor alanÄ± client-reported'dÄ±r; schema geÃ§erliliÄŸi gÃ¶rev uyumu kanÄ±tÄ± deÄŸildir. AdaylarÄ±n gerekli workflow processor'larÄ± yoksa UNVERIFIED gÃ¶rÃ¼nÃ¼r. P0/P1 yetkili scope'ta task_types filtresinden baÄŸÄ±msÄ±z mandatory'dir: erken onay kontrollÃ¼ gÃ¶revleri bloke edebilir.
+`policy-review` tenant/scope/clearance filtresini korur; en çok 50 aday, kaynak başına 2000 karakter verir. Tam kaynak mevcut event read ile açılır. Kaynak actor alanı client-reported'dır; schema geçerliliği görev uyumu kanıtı değildir. Adayların gerekli workflow processor'ları yoksa UNVERIFIED görünür. P0/P1 yetkili scope'ta task_types filtresinden bağımsız mandatory'dir: erken onay kontrollü görevleri bloke edebilir.
 
-Yerel arayÃ¼zde (`http://127.0.0.1:8765/`) owner olarak adayÄ±n kaynaÄŸÄ±nÄ± aÃ§Ä±p Approve/Reject kullanÄ±n. Hide temporal history'yi korur; yeni aktif sÃ¼rÃ¼mÃ¼ otomatik eski sÃ¼rÃ¼me dÃ¶ndÃ¼rmez. AynÄ± mevcut API: POST `/api/memories/<id>/approve|reject|hide`. Restricted model credential'Ä± bu iÅŸlemleri yapamaz. AjanÄ±n owner dosyasÄ±nÄ± okuyabilmesi baÄŸÄ±msÄ±z insan onayÄ± deÄŸildir; canlÄ± critical adaylarÄ± kendiliÄŸinden onaylamaz.
+Yerel arayüzde (`http://127.0.0.1:8765/`) owner olarak adayın kaynağını açıp Approve/Reject kullanın. Hide temporal history'yi korur; yeni aktif sürümü otomatik eski sürüme döndürmez. Aynı mevcut API: POST `/api/memories/<id>/approve|reject|hide`. Restricted model credential'ı bu işlemleri yapamaz. Ajanın owner dosyasını okuyabilmesi bağımsız insan onayı değildir; canlı critical adayları kendiliğinden onaylamaz.
 
-## Desktop gÃ¼ven ve kabul sÄ±nÄ±rÄ±
+## Desktop güven ve kabul sınırı
 
-ResmÃ® [hook rehberi](https://learn.chatgpt.com/docs/hooks): Desktop composer **Review hooks** veya **Settings > Hooks**, CLI `/hooks`. Hash deÄŸiÅŸen hook yeniden review ister. Proje dosyasÄ±nÄ±n bulunmasÄ± trust/execution kanÄ±tÄ± deÄŸildir. Production trust bypass kullanÄ±lmaz. Bu oturumda CUA aÄŸacÄ±/gÃ¶rseli eÅŸleÅŸmediÄŸinden tÄ±klama yapÄ±lmadÄ±; kullanÄ±cÄ± review yapar. BaÄŸÄ±msÄ±z click reviewer kuralÄ± korunur.
+Resmî [hook rehberi](https://learn.chatgpt.com/docs/hooks): Desktop composer **Review hooks** veya **Settings > Hooks**, CLI `/hooks`. Hash değişen hook yeniden review ister. Proje dosyasının bulunması trust/execution kanıtı değildir. Production trust bypass kullanılmaz. Bu oturumda CUA ağacı/görseli eşleşmediğinden tıklama yapılmadı; kullanıcı review yapar. Bağımsız click reviewer kuralı korunur.
 
-Desktop kabulÃ¼ iÃ§in kiÅŸisel verisiz ayrÄ± proje/scope ve restricted token kullanÄ±n. Yeni session/prompt/Stop server receipts, sentinel'in gerÃ§ek host context'ine aktarÄ±mÄ± ve gÃ¶rÃ¼nÃ¼r advisory ihlal birlikte kaydedilmelidir. Compaction/resume ayrÄ±ca gerÃ§ek host Ã¼zerinde tetiklenmelidir. YalnÄ±z lifecycle HTTP isteÄŸi bunu kanÄ±tlamaz. Kendi engine/HTTP response gate Ã§Ä±ktÄ±yÄ± withheld edebilir; dÄ±ÅŸ Codex final cevabÄ± advisory'dir.
+Desktop kabulü için kişisel verisiz ayrı proje/scope ve restricted token kullanın. Yeni session/prompt/Stop server receipts, sentinel'in gerçek host context'ine aktarımı ve görünür advisory ihlal birlikte kaydedilmelidir. Compaction/resume ayrıca gerçek host üzerinde tetiklenmelidir. Yalnız lifecycle HTTP isteği bunu kanıtlamaz. Kendi engine/HTTP response gate çıktıyı withheld edebilir; dış Codex final cevabı advisory'dir.
 
 Gerçek Desktop UserPromptSubmit kabulü için normal mesaj yazma alanı kullanılmalıdır; programatik mesaj gönderiminin aynı olayı ürettiği varsayılmaz. Tamamlanan negatif turun uyarısı yanıt altındaki **More actions → Hook stats → Stop** içinde incelenebilir; ayrı banner zorunlu değildir.
