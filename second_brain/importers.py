@@ -111,21 +111,47 @@ class Importer:
             return job
 
     def preflight_erasure(self, content, name, principal):
-        documents = []
-        ext = PurePosixPath(name).suffix.lower()
-        if ext == ".json":
-            documents.append(json.loads(content))
-        elif ext == ".zip":
+        # Mirror _parse(): every JSON/JSONL file (top level or ZIP member, any name)
+        # can carry chatgpt conversations or explicit source keys.
+        documents: list = []
+        lines: list = []
+
+        def collect(member_name, data, strict=False):
+            suffix = PurePosixPath(member_name).suffix.lower()
+            try:
+                if suffix == ".json":
+                    documents.append(json.loads(data))
+                elif suffix == ".jsonl":
+                    lines.extend(
+                        json.loads(line) for line in data.decode("utf-8-sig").splitlines() if line.strip()
+                    )
+            except (ValueError, UnicodeDecodeError):
+                if strict:
+                    raise
+
+        if PurePosixPath(name).suffix.lower() == ".zip":
             with safe_zip(content) as archive:
                 for entry in archive.infolist():
-                    if PurePosixPath(entry.filename).name == "conversations.json":
-                        documents.append(json.loads(archive.read(entry)))
+                    if not entry.is_dir():
+                        collect(entry.filename, archive.read(entry))
+        else:
+            collect(name, content, strict=True)
         erased = {
             r["target"]
             for r in self.db.rows(
                 "SELECT target FROM tombstones WHERE tenant=? AND kind='source_key'", (principal.tenant,)
             )
         }
+        for line in lines:
+            if (
+                isinstance(line, dict)
+                and "source" in line
+                and "source_id" in line
+                and source_identity(str(line["source"]), str(line["source_id"])) in erased
+            ):
+                raise Denied(
+                    "Export contains previously forgotten source messages. Import refused before storing original bytes."
+                )
         for data in documents:
             if not isinstance(data, list):
                 continue
