@@ -149,7 +149,7 @@ def _lifecycle(brain, request: Lifecycle, principal):
     validation = None
     if request.event == "Stop" and request.output is not None:
         from .reliability import Task
-        from .reliability.models import ScriptedAdapter
+        from .reliability.models import UNVERIFIED_CLIENT_VERSION, ScriptedAdapter
 
         result = brain.reliability.run(
             Task(
@@ -160,7 +160,7 @@ def _lifecycle(brain, request: Lifecycle, principal):
                 max_corrections=0,
             ),
             principal,
-            ScriptedAdapter([request.output], name="client-submitted", version="unverified-client-output"),
+            ScriptedAdapter([request.output], name="client-submitted", version=UNVERIFIED_CLIENT_VERSION),
         )
         validation = result.model_dump(exclude={"output"})
         sensitivity = brain.events.get(result.event_id, principal)["sensitivity"]

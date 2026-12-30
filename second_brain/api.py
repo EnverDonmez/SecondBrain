@@ -237,7 +237,7 @@ def create_app(root=None, run_worker=True):
     @app.post("/api/reliability/validate")
     def validate_submission(body: dict, principal=Depends(authenticate)):
         from .reliability import Task
-        from .reliability.models import ScriptedAdapter
+        from .reliability.models import UNVERIFIED_CLIENT_VERSION, ScriptedAdapter
         from .receipts import Receipts
 
         if (
@@ -250,7 +250,7 @@ def create_app(root=None, run_worker=True):
         result = brain.reliability.run(
             task,
             principal,
-            ScriptedAdapter([body["output"]], name="client-submitted", version="unverified-client-output"),
+            ScriptedAdapter([body["output"]], name="client-submitted", version=UNVERIFIED_CLIENT_VERSION),
         )
         receipt = Receipts(brain).record(
             principal,
