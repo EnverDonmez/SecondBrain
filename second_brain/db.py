@@ -15,7 +15,8 @@ def dumps(value) -> str:
 class Database:
     def __init__(self, root: Path | str):
         self.root = Path(root).resolve()
-        self.root.mkdir(parents=True, exist_ok=True)
+        # Private on POSIX: the database and logs hold every memory in plain text.
+        self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.path = self.root / "brain.sqlite3"
         self.lock = threading.RLock()
         self.migrate()
