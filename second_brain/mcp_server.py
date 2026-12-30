@@ -10,6 +10,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from .models import ExactFact, MemoryInput, NavigateInput, ReadInput, RememberInput, SearchInput
 from .assistant_contract import ASSISTANT_INSTRUCTIONS
 from .credentials import client_token
+from .service import service_health, validate_service
 from .tool_surface import CORE_TOOLS
 from . import __version__
 
@@ -29,6 +30,13 @@ def request_action(name, arguments):
             if not directory or not Path(directory).is_absolute():
                 raise ValueError("Autostart requires an absolute SB_DATA_DIR")
             ensure_service(directory, port)
+        else:
+            # Never send the client token to a port that is not this application.
+            health = service_health(port)
+            if health is None:
+                raise httpx.ConnectError("No local service is listening")
+            if os.environ.get("SB_DATA_DIR") and Path(os.environ["SB_DATA_DIR"]).is_absolute():
+                validate_service(health, os.environ["SB_DATA_DIR"])
         with httpx.Client(
             base_url=f"http://127.0.0.1:{port}",
             headers={"Authorization": "Bearer " + token},

@@ -9,6 +9,8 @@ import re
 from pathlib import Path
 
 import httpx
+
+from .service import service_health, validate_service
 from .tool_surface import CORE_TOOLS, LEGACY_TOOLS
 
 
@@ -129,6 +131,11 @@ def activate(workspace, config, port=8765):
     directory.mkdir(parents=True, exist_ok=True)
     if token_path.exists():
         raise ValueError("An existing client token needs review before activation")
+    # Identify the running service before the owner key leaves this process.
+    health = service_health(port)
+    if health is None:
+        raise RuntimeError(f"No SecondBrain service is listening on port {port}")
+    validate_service(health, workspace / "data")
     owner = (workspace / "data" / "owner.token").read_text("utf-8").strip()
     with httpx.Client(
         base_url=f"http://127.0.0.1:{port}",

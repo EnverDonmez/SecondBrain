@@ -179,6 +179,8 @@ def test_codex_activation_preserves_existing_settings_and_limits_token(tmp_path,
         "Client",
         lambda **kwargs: original_client(**kwargs, transport=httpx.MockTransport(handle)),
     )
+    monkeypatch.setattr(connection, "service_health", lambda port: {"application": "second-brain-os"})
+    monkeypatch.setattr(connection, "validate_service", lambda health, root: None)
     result = connection.activate(workspace, config)
     assert result["configured"]
     parsed = tomllib.loads(config.read_text("utf-8"))
